@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>RigCraft Studio 6D: Life & Builder</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -151,9 +151,14 @@
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
 
+  button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+  }
+
   .safe-top-bar { padding-top: var(--safe-top); }
   .safe-bottom-bar { padding-bottom: calc(10px + var(--safe-bottom)); }
-  .touch-btn { min-height: 40px; }
+  .touch-btn { min-height: 44px; min-width: 44px; }
 
   @media (max-width: 1023px) {
     #catalog-drawer {
@@ -197,7 +202,25 @@
   </div>
 
   <!-- Notificaciones flotantes -->
-  <div id="toast-container"></div>
+  <div id="toast-container" role="status" aria-live="polite"></div>
+
+  <!-- Banner de Tutorial de Arranque (4 Pasos) -->
+  <div id="onboarding-banner" role="region" aria-label="Tutorial de inicio" class="fixed top-[66px] left-1/2 -translate-x-1/2 z-40 w-[min(94vw,560px)] glass-panel rounded-2xl p-3 sm:p-3.5 border border-cyan-400/45 shadow-2xl hidden">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-400 text-slate-950" id="onb-step-badge">Paso 1 de 4</span>
+          <span class="font-bold text-xs sm:text-sm text-white" id="onb-title">1. Elige e instala las piezas</span>
+        </div>
+        <p class="text-xs text-slate-200 mt-1" id="onb-desc">Selecciona una pieza en cada categoría del Catálogo de Hardware (Gabinete, Placa, CPU, RAM, SSD, GPU, Fuente y Refrigeración).</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-onb-next" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer">Siguiente</button>
+        <button id="btn-onb-skip" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer" title="Omitir tutorial">Omitir</button>
+      </div>
+    </div>
+    <div class="mt-2 grid grid-cols-4 gap-1.5" id="onb-progress-bars"></div>
+  </div>
 
   <!-- Barra superior HUD (Rol, Tiempo, Finanzas, Reputación y Opciones) -->
   <header id="top-hud-bar" class="fixed top-0 left-0 right-0 z-30 safe-top-bar px-2 sm:px-4 pt-2 flex items-center justify-between gap-2 pointer-events-none">
@@ -214,18 +237,18 @@
 
       <div class="h-6 w-px bg-slate-700/70 hidden sm:block"></div>
 
-      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+      <div class="flex items-center gap-2 sm:gap-3.5 text-xs">
         <div>
           <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400">Taller</div>
-          <div class="font-mono-tech font-bold text-xs sm:text-sm text-emerald-400" id="hud-cash">$1,850</div>
+          <div class="font-mono-tech font-bold text-xs sm:text-sm text-emerald-400" id="hud-cash">$1,950</div>
         </div>
         <div>
           <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400">Personal</div>
-          <div class="font-mono-tech font-bold text-xs sm:text-sm text-sky-300" id="hud-personal">$320</div>
+          <div class="font-mono-tech font-bold text-xs sm:text-sm text-sky-300" id="hud-personal">$340</div>
         </div>
         <div class="hidden sm:block">
           <div class="text-[10px] uppercase tracking-wider text-slate-400">Reputación</div>
-          <div class="font-mono-tech font-bold text-xs sm:text-sm text-amber-300" id="hud-rep">★ 1.0 (0)</div>
+          <div class="font-mono-tech font-bold text-xs sm:text-sm text-amber-300" id="hud-rep">★ 1.5 (0)</div>
         </div>
         <div class="hidden xl:block">
           <div class="text-[10px] uppercase tracking-wider text-slate-400">Nivel</div>
@@ -234,39 +257,43 @@
       </div>
     </div>
 
-    <!-- Estado de Vida de Rol + Controles -->
     <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto shrink-0">
-      <div class="glass-panel rounded-2xl px-2.5 sm:px-3 py-1.5 hidden lg:flex items-center gap-3 text-xs">
+      <div class="glass-panel rounded-2xl px-2.5 sm:px-3 py-1.5 hidden xl:flex items-center gap-3 text-xs">
         <div>
           <div class="text-[10px] uppercase tracking-wider text-slate-400">Día & Hora</div>
           <div class="font-mono-tech font-semibold text-amber-200" id="hud-time">Día 1 · Mañana</div>
         </div>
         <div class="w-20">
-          <div class="flex justify-between text-[10px] text-slate-400"><span>Energía</span><span id="hud-energy-val">85%</span></div>
+          <div class="flex justify-between text-[10px] text-slate-400"><span>Energía</span><span id="hud-energy-val">90%</span></div>
           <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden mt-0.5">
-            <div id="hud-energy-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width:85%"></div>
+            <div id="hud-energy-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width:90%"></div>
           </div>
         </div>
         <div class="w-20">
-          <div class="flex justify-between text-[10px] text-slate-400"><span>Hambre</span><span id="hud-hunger-val">25%</span></div>
+          <div class="flex justify-between text-[10px] text-slate-400"><span>Hambre</span><span id="hud-hunger-val">20%</span></div>
           <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden mt-0.5">
-            <div id="hud-hunger-bar" class="h-full bg-amber-400 transition-all duration-300" style="width:25%"></div>
+            <div id="hud-hunger-bar" class="h-full bg-amber-400 transition-all duration-300" style="width:20%"></div>
           </div>
         </div>
       </div>
 
-      <button id="btn-life-modal" class="glass-panel hover:bg-slate-800/80 rounded-xl px-2.5 sm:px-3 py-2 text-xs font-semibold text-amber-200 flex items-center gap-1.5 transition cursor-pointer touch-btn" title="Vida de Rol, Finanzas y Rutina">
+      <button id="btn-goals-modal" aria-label="Metas y Logros" class="glass-panel hover:bg-slate-800/80 rounded-xl px-2.5 sm:px-3 py-2 text-xs font-semibold text-purple-200 flex items-center gap-1.5 transition cursor-pointer touch-btn" title="Metas a largo plazo y logros">
+        <span>🏆</span>
+        <span class="hidden sm:inline">Metas</span>
+      </button>
+
+      <button id="btn-life-modal" aria-label="Vida de Rol y Finanzas" class="glass-panel hover:bg-slate-800/80 rounded-xl px-2.5 sm:px-3 py-2 text-xs font-semibold text-amber-200 flex items-center gap-1.5 transition cursor-pointer touch-btn" title="Vida de Rol, Finanzas y Rutina">
         <span>🧭</span>
         <span class="hidden sm:inline">Vida y Rol</span>
       </button>
 
-      <button id="btn-graphics-modal" class="glass-panel hover:bg-slate-800/80 rounded-xl px-2.5 sm:px-3 py-2 text-xs font-semibold text-cyan-200 flex items-center gap-1.5 transition cursor-pointer touch-btn" title="Opciones Gráficas y FPS">
+      <button id="btn-graphics-modal" aria-label="Opciones Gráficas y FPS" class="glass-panel hover:bg-slate-800/80 rounded-xl px-2.5 sm:px-3 py-2 text-xs font-semibold text-cyan-200 flex items-center gap-1.5 transition cursor-pointer touch-btn" title="Opciones Gráficas y FPS">
         <span>⚙️</span>
         <span class="hidden md:inline">Gráficos</span>
         <span id="hud-fps-badge" class="font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-slate-900/90 text-emerald-400">-- FPS</span>
       </button>
 
-      <button id="btn-mobile-catalog" class="lg:hidden glass-panel hover:bg-slate-800/80 rounded-xl px-3 py-2 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer touch-btn">
+      <button id="btn-mobile-catalog" aria-label="Abrir catálogo de piezas" aria-expanded="false" class="lg:hidden glass-panel hover:bg-slate-800/80 rounded-xl px-3 py-2 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer touch-btn">
         <span>🧩</span>
         <span>Piezas</span>
       </button>
@@ -274,7 +301,7 @@
   </header>
 
   <!-- Panel Izquierdo: Pedido del Cliente + Catálogo de Componentes -->
-  <aside id="catalog-drawer" class="fixed lg:top-[68px] lg:left-4 lg:bottom-[72px] lg:w-[375px] xl:w-[395px] z-20 flex flex-col gap-2.5 pointer-events-auto">
+  <aside id="catalog-drawer" aria-label="Pedido del cliente y catálogo de piezas" class="fixed lg:top-[68px] lg:left-4 lg:bottom-[72px] lg:w-[385px] xl:w-[405px] z-20 flex flex-col gap-2.5 pointer-events-auto">
     <!-- Tarjeta del Cliente Actual -->
     <div class="glass-panel rounded-2xl p-3 sm:p-3.5 shrink-0">
       <div class="flex items-start justify-between gap-2">
@@ -296,7 +323,7 @@
       <!-- Requisitos y Medidor de Ajuste del Cliente -->
       <div class="mt-2.5 pt-2.5 border-t border-slate-700/60">
         <div class="flex items-center justify-between text-[11px] mb-1">
-          <span class="text-slate-400">Ajuste al pedido del cliente</span>
+          <span class="text-slate-300 font-medium" id="client-missing-summary">Falta completar el equipo</span>
           <span class="font-mono-tech font-semibold text-cyan-300" id="client-fit-score">0%</span>
         </div>
         <div class="h-1.5 rounded-full bg-slate-800/90 overflow-hidden">
@@ -308,19 +335,22 @@
 
     <!-- Pestañas de Categoría y Lista de Piezas -->
     <div class="glass-panel rounded-2xl p-3 flex-1 min-h-0 flex flex-col">
-      <div class="flex items-center justify-between mb-2 shrink-0">
+      <div class="flex items-center justify-between mb-1.5 shrink-0">
         <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Catálogo de Hardware</span>
-        <span class="text-[11px] font-mono-tech text-slate-400" id="build-cost-summary">Armado: $0</span>
+        <span class="text-[11px] font-mono-tech text-slate-300" id="build-cost-summary">Armado: $0 · 0/8</span>
+      </div>
+      <div id="catalog-compat-hint" class="text-[11px] text-cyan-200/90 bg-slate-900/70 border border-slate-700/60 rounded-xl px-2.5 py-1.5 mb-2 shrink-0">
+        Selecciona cada categoría para ver compatibilidad y rendimiento por dólar.
       </div>
 
-      <div id="category-tabs" class="flex gap-1.5 overflow-x-auto pb-2 mb-2 custom-scroll shrink-0"></div>
+      <div id="category-tabs" role="tablist" aria-label="Categorías de componentes" class="flex gap-1.5 overflow-x-auto pb-2 mb-2 custom-scroll shrink-0"></div>
 
       <div id="parts-list" class="flex-1 overflow-y-auto pr-1 space-y-2 custom-scroll"></div>
     </div>
   </aside>
 
   <!-- Panel Derecho Superior: Estado del Rig, Compatibilidad, Encendido y Monitor -->
-  <aside class="hidden lg:flex fixed top-[68px] right-4 bottom-[72px] w-[310px] xl:w-[330px] z-20 flex-col gap-2.5 pointer-events-none">
+  <aside aria-label="Estado técnico del PC" class="hidden lg:flex fixed top-[68px] right-4 bottom-[72px] w-[315px] xl:w-[335px] z-20 flex-col gap-2.5 pointer-events-none">
     <div class="glass-panel rounded-2xl p-3.5 pointer-events-auto flex flex-col gap-2.5">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
@@ -332,17 +362,20 @@
 
       <!-- Métricas en vivo -->
       <div class="grid grid-cols-3 gap-1.5 text-center">
-        <div class="glass-subtle rounded-xl p-2">
+        <div class="glass-subtle rounded-xl p-2" title="Puntaje total de rendimiento del equipo">
           <div class="text-[10px] text-slate-400">Rendimiento</div>
           <div class="font-mono-tech font-bold text-sm text-sky-300" id="metric-perf">0</div>
+          <div class="text-[9px] text-slate-400 truncate" id="metric-perf-note">Sin piezas</div>
         </div>
         <div class="glass-subtle rounded-xl p-2">
           <div class="text-[10px] text-slate-400">Temp. CPU/GPU</div>
           <div class="font-mono-tech font-bold text-sm text-amber-300" id="metric-temp">--°C</div>
+          <div class="text-[9px] text-slate-400 truncate" id="metric-temp-note">En reposo</div>
         </div>
         <div class="glass-subtle rounded-xl p-2">
           <div class="text-[10px] text-slate-400">Ruido</div>
           <div class="font-mono-tech font-bold text-sm text-emerald-300" id="metric-noise">-- dB</div>
+          <div class="text-[9px] text-slate-400 truncate" id="metric-noise-note">Apagado</div>
         </div>
       </div>
 
@@ -359,9 +392,9 @@
         </div>
       </div>
 
-      <!-- Diagnóstico de Compatibilidad y Montaje -->
+      <!-- Diagnóstico de Compatibilidad, Cuellos de Botella y Montaje -->
       <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Diagnóstico y Montaje</div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Diagnóstico y Cuellos de Botella</div>
         <div id="diagnostics-list" class="space-y-1.5 max-h-44 overflow-y-auto pr-1 custom-scroll text-xs"></div>
       </div>
     </div>
@@ -403,21 +436,67 @@
         <button data-cam="rear" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-300 hover:text-white cursor-pointer">Trasera</button>
       </div>
 
+      <button id="btn-tutorial-reopen" class="touch-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-cyan-200 border border-cyan-400/25 transition cursor-pointer" title="Ver guía rápida">
+        Guía
+      </button>
+
       <button id="btn-clear-build" class="touch-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition cursor-pointer" title="Desmontar piezas actuales">
         Limpiar
       </button>
     </div>
   </footer>
 
-  <!-- Modal: Vida de Rol, Finanzas, Rutina y Mejoras -->
-  <div id="life-modal" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+  <!-- Modal: Metas a Largo Plazo, Desbloqueos y Logros -->
+  <div id="goals-modal" role="dialog" aria-modal="true" aria-labelledby="goals-modal-title" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
     <div class="glass-panel rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
         <div>
-          <h3 class="font-extrabold text-lg text-white">🧭 Vida de Rol, Rutina y Finanzas</h3>
+          <h3 id="goals-modal-title" class="font-extrabold text-lg text-white">🏆 Metas a Largo Plazo, Expansión y Logros</h3>
+          <p class="text-xs text-slate-400">Desbloquea hardware entusiasta, contrata personal y conquista la meta final del estudio.</p>
+        </div>
+        <button data-close="goals-modal" aria-label="Cerrar metas" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 custom-scroll text-sm">
+        <!-- Objetivo Final -->
+        <div class="glass-subtle rounded-2xl p-3.5 border border-purple-400/35">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-purple-300">Objetivo Final del Estudio</div>
+              <div class="font-bold text-white text-sm sm:text-base mt-0.5">Estudio Flagship 6D: Nivel 5, Reputación ★4.5+ y $5,000 en caja</div>
+            </div>
+            <span class="font-mono-tech font-bold text-xs px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-200" id="goal-final-pct">0%</span>
+          </div>
+          <div class="h-2 rounded-full bg-slate-800 overflow-hidden mt-2">
+            <div id="goal-final-bar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-400 to-emerald-400 transition-all duration-300" style="width:0%"></div>
+          </div>
+          <div class="text-xs text-slate-300 mt-2" id="goal-final-status">Sigue completando pedidos impecables para convertirte en el estudio referente.</div>
+        </div>
+
+        <!-- Desbloqueos de Hardware -->
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Licencias de Hardware Gama Alta</div>
+          <div id="unlock-tiers-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Logros -->
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Logros del Técnico</div>
+          <div id="achievements-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Vida de Rol, Finanzas, Rutina y Mejoras -->
+  <div id="life-modal" role="dialog" aria-modal="true" aria-labelledby="life-modal-title" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+    <div class="glass-panel rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
+        <div>
+          <h3 id="life-modal-title" class="font-extrabold text-lg text-white">🧭 Vida de Rol, Rutina y Finanzas</h3>
           <p class="text-xs text-slate-400">Gestiona tu energía, alimentación, ciclo diario, caja del taller y bolsillo personal.</p>
         </div>
-        <button data-close="life-modal" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
+        <button data-close="life-modal" aria-label="Cerrar vida y rol" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto space-y-4 custom-scroll text-sm">
@@ -428,15 +507,15 @@
           </div>
           <div class="glass-subtle rounded-2xl p-3">
             <div class="text-[11px] text-slate-400">Energía</div>
-            <div class="font-mono-tech font-bold text-emerald-400 mt-0.5" id="life-energy">85%</div>
+            <div class="font-mono-tech font-bold text-emerald-400 mt-0.5" id="life-energy">90%</div>
           </div>
           <div class="glass-subtle rounded-2xl p-3">
             <div class="text-[11px] text-slate-400">Hambre</div>
-            <div class="font-mono-tech font-bold text-amber-400 mt-0.5" id="life-hunger">25%</div>
+            <div class="font-mono-tech font-bold text-amber-400 mt-0.5" id="life-hunger">20%</div>
           </div>
           <div class="glass-subtle rounded-2xl p-3">
             <div class="text-[11px] text-slate-400">Alquiler Diario</div>
-            <div class="font-mono-tech font-bold text-rose-300 mt-0.5" id="life-rent">$85 / día</div>
+            <div class="font-mono-tech font-bold text-rose-300 mt-0.5" id="life-rent">$65 / día</div>
           </div>
         </div>
 
@@ -453,39 +532,53 @@
             </button>
             <button id="act-sleep-day" class="glass-subtle hover:bg-slate-800/90 rounded-2xl p-3 text-left transition cursor-pointer">
               <div class="flex justify-between font-semibold text-white"><span>🌙 Dormir hasta mañana</span><span class="font-mono-tech text-amber-300">Cierra día</span></div>
-              <p class="text-xs text-slate-400 mt-0.5">Restaura 100% energía, cobra alquiler/gastos del día y renueva pedidos.</p>
+              <p class="text-xs text-slate-400 mt-0.5">Restaura energía, cobra alquiler del día y renueva eventos/pedidos.</p>
             </button>
             <button id="act-transfer-funds" class="glass-subtle hover:bg-slate-800/90 rounded-2xl p-3 text-left transition cursor-pointer">
               <div class="flex justify-between font-semibold text-white"><span>💸 Pasar $150 Taller → Personal</span><span class="font-mono-tech text-cyan-300">Transferencia</span></div>
-              <p class="text-xs text-slate-400 mt-0.5">Mantén tu bolsillo personal sano para comida y mejoras.</p>
+              <p class="text-xs text-slate-400 mt-0.5">Mantén tu bolsillo personal sano para comida y gastos.</p>
             </button>
           </div>
         </div>
 
         <div>
-          <div class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Mejoras del Taller y Estilo de Vida</div>
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Mejoras del Taller y Personal</div>
           <div id="upgrades-container" class="space-y-2"></div>
         </div>
 
         <div class="pt-2 border-t border-slate-700/70 flex items-center justify-between flex-wrap gap-2">
-          <span class="text-xs text-slate-400">El progreso se guarda automáticamente en este navegador.</span>
-          <button id="btn-reset-save" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 cursor-pointer">
-            Nueva Partida
-          </button>
+          <span class="text-xs text-slate-400">Guardado automático activo. Respalda o restaura tu partida:</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-export-save" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-400/30 cursor-pointer">
+              Exportar Partida
+            </button>
+            <button id="btn-import-save" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-400/30 cursor-pointer">
+              Importar Partida
+            </button>
+            <button id="btn-reset-save" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 cursor-pointer">
+              Nueva Partida
+            </button>
+          </div>
+        </div>
+        <div id="import-export-box" class="hidden space-y-2 pt-1">
+          <textarea id="save-json-area" rows="3" placeholder="Pega aquí el código de tu partida guardada o copia el generado..." class="w-full rounded-xl bg-slate-900/90 border border-slate-700 p-2 text-xs font-mono-tech text-slate-200"></textarea>
+          <div class="flex justify-end gap-2">
+            <button id="btn-apply-import" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 cursor-pointer">Cargar Código</button>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Modal: Opciones Gráficas y Rendimiento FPS -->
-  <div id="graphics-modal" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+  <div id="graphics-modal" role="dialog" aria-modal="true" aria-labelledby="graphics-modal-title" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
     <div class="glass-panel rounded-3xl w-full max-w-lg overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
         <div>
-          <h3 class="font-extrabold text-lg text-white">⚙️ Opciones Gráficas y FPS</h3>
+          <h3 id="graphics-modal-title" class="font-extrabold text-lg text-white">⚙️ Opciones Gráficas y FPS</h3>
           <p class="text-xs text-slate-400">Adapta el motor 6D a equipos modestos o monitores de alta tasa de refresco.</p>
         </div>
-        <button data-close="graphics-modal" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
+        <button data-close="graphics-modal" aria-label="Cerrar opciones gráficas" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
       </div>
 
       <div class="p-5 space-y-4 text-sm">
@@ -518,10 +611,10 @@
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Límite de FPS</label>
           <div class="grid grid-cols-4 gap-2" id="opt-fpscap">
-            <button data-val="30" class="opt-btn py-2 rounded-xl text-xs font-mono-tech font-semibold bg-slate-800 text-slate-300 cursor-pointer">30 FPS</button>
-            <button data-val="60" class="opt-btn py-2 rounded-xl text-xs font-mono-tech font-semibold bg-slate-800 text-slate-300 cursor-pointer">60 FPS</button>
-            <button data-val="120" class="opt-btn py-2 rounded-xl text-xs font-mono-tech font-semibold bg-slate-800 text-slate-300 cursor-pointer">120 FPS</button>
-            <button data-val="0" class="opt-btn py-2 rounded-xl text-xs font-mono-tech font-semibold bg-slate-800 text-slate-300 cursor-pointer">Sin tope</button>
+            <button data-val="30" class="opt-btn py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 cursor-pointer">30 FPS</button>
+            <button data-val="60" class="opt-btn py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 cursor-pointer">60 FPS</button>
+            <button data-val="120" class="opt-btn py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 cursor-pointer">120 FPS</button>
+            <button data-val="0" class="opt-btn py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 cursor-pointer">Sin límite</button>
           </div>
         </div>
       </div>
@@ -529,25 +622,36 @@
   </div>
 
   <!-- Modal: Entrega y Evaluación del Cliente -->
-  <div id="delivery-modal" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+  <div id="delivery-modal" role="dialog" aria-modal="true" aria-labelledby="delivery-title" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
     <div class="glass-panel rounded-3xl w-full max-w-lg overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
         <div>
           <h3 class="font-extrabold text-lg text-white" id="delivery-title">📦 Evaluación de Entrega</h3>
           <p class="text-xs text-slate-400" id="delivery-subtitle">Revisión técnica y satisfacción del cliente</p>
         </div>
-        <button data-close="delivery-modal" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
+        <button data-close="delivery-modal" aria-label="Cerrar evaluación" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
       </div>
 
       <div class="p-5 space-y-4 text-sm">
+        <!-- Tarjeta visual de calificación -->
+        <div class="glass-subtle rounded-2xl p-3 flex items-center justify-between border border-slate-700/60">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Calificación Final</div>
+            <div class="font-extrabold text-base text-white mt-0.5" id="delivery-grade-label">Entrega Aprobada</div>
+          </div>
+          <div class="text-right">
+            <div class="font-mono-tech font-extrabold text-lg text-amber-300" id="delivery-stars-visual">★★★★★</div>
+            <div class="text-[11px] font-mono-tech text-slate-300" id="delivery-score-pct">100% cumplimiento</div>
+          </div>
+        </div>
         <div id="delivery-breakdown" class="space-y-2 text-xs"></div>
         <div class="glass-subtle rounded-2xl p-3.5 flex items-center justify-between">
           <div>
-            <div class="text-xs text-slate-400">Pago Recibido</div>
+            <div class="text-xs text-slate-400" id="delivery-payout-label">Pago Recibido</div>
             <div class="font-mono-tech font-extrabold text-xl text-emerald-400" id="delivery-payout">$0</div>
           </div>
           <div class="text-right">
-            <div class="text-xs text-slate-400">Satisfacción y XP</div>
+            <div class="text-xs text-slate-400">Reputación y XP</div>
             <div class="font-mono-tech font-bold text-sm text-cyan-300" id="delivery-rating-xp">★ 0.0 · +0 XP</div>
           </div>
         </div>
@@ -568,10 +672,13 @@
   'use strict';
 
   // =========================================================================
-  // 1. SONIDO SINTETIZADO (WEB AUDIO API SIN ARCHIVOS EXTERNOS)
+  // 1. SONIDO SINTETIZADO (WEB AUDIO API: CLICS, VENTILADORES Y AMBIENTE)
   // =========================================================================
   const SoundFX = (() => {
     let ctx = null;
+    let fanHumOsc = null;
+    let fanHumGain = null;
+
     function ensureCtx() {
       if (!ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -580,6 +687,7 @@
       if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
       return ctx;
     }
+
     function tone(freq, duration = 0.09, type = 'sine', gainPeak = 0.06, delay = 0) {
       const c = ensureCtx();
       if (!c) return;
@@ -596,6 +704,36 @@
       osc.start(now);
       osc.stop(now + duration + 0.02);
     }
+
+    function setFanHum(active, highLoad = false) {
+      const c = ensureCtx();
+      if (!c) return;
+      if (active) {
+        if (!fanHumOsc) {
+          fanHumOsc = c.createOscillator();
+          fanHumGain = c.createGain();
+          fanHumOsc.type = 'sine';
+          fanHumOsc.frequency.setValueAtTime(highLoad ? 132 : 84, c.currentTime);
+          fanHumGain.gain.setValueAtTime(0.0001, c.currentTime);
+          fanHumGain.gain.exponentialRampToValueAtTime(0.016, c.currentTime + 0.35);
+          fanHumOsc.connect(fanHumGain);
+          fanHumGain.connect(c.destination);
+          fanHumOsc.start();
+        } else {
+          fanHumOsc.frequency.setTargetAtTime(highLoad ? 136 : 84, c.currentTime, 0.2);
+          fanHumGain.gain.setTargetAtTime(highLoad ? 0.022 : 0.014, c.currentTime, 0.2);
+        }
+      } else if (fanHumOsc && fanHumGain) {
+        try {
+          fanHumGain.gain.setTargetAtTime(0.0001, c.currentTime, 0.12);
+          const oldOsc = fanHumOsc;
+          setTimeout(() => { try { oldOsc.stop(); } catch (_) {} }, 250);
+        } catch (_) {}
+        fanHumOsc = null;
+        fanHumGain = null;
+      }
+    }
+
     return {
       click() { tone(520, 0.045, 'triangle', 0.04); },
       install() {
@@ -615,12 +753,13 @@
       cash() {
         tone(784, 0.09, 'sine', 0.06, 0);
         tone(1046.5, 0.18, 'sine', 0.07, 0.08);
-      }
+      },
+      setFanHum
     };
   })();
 
   // =========================================================================
-  // 2. CATÁLOGO DE PIEZAS, CLIENTES, MEJORAS Y MODOS RGB
+  // 2. CATÁLOGO DE PIEZAS, CLIENTES, MEJORAS, LOGROS Y MODOS RGB
   // =========================================================================
   const CATEGORIES = [
     { id: 'case', label: 'Gabinete' },
@@ -635,47 +774,47 @@
 
   const PARTS = [
     // Gabinetes
-    { id: 'case_aero', cat: 'case', name: 'AeroMesh Mini S1', price: 85, perf: 6, temp: -2, noise: 1, watts: 0, formFactor: 'mATX', maxGpuMm: 315, rgb: false, color: '#334155', accent: '#38bdf8' },
-    { id: 'case_obsidian', cat: 'case', name: 'Obsidian Glass ATX', price: 140, perf: 12, temp: -5, noise: -1, watts: 0, formFactor: 'ATX', maxGpuMm: 380, rgb: true, color: '#1e293b', accent: '#00f0ff' },
-    { id: 'case_titan', cat: 'case', name: 'Titan Panorama 6D XL', price: 230, perf: 20, temp: -8, noise: -2, watts: 0, formFactor: 'ATX', maxGpuMm: 430, rgb: true, color: '#0f172a', accent: '#a855f7' },
+    { id: 'case_aero', cat: 'case', name: 'AeroMesh Mini S1', price: 85, perf: 6, temp: -2, noise: 1, watts: 0, formFactor: 'mATX', maxGpuMm: 315, rgb: false, unlockLevel: 1, color: '#334155', accent: '#38bdf8' },
+    { id: 'case_obsidian', cat: 'case', name: 'Obsidian Glass ATX', price: 140, perf: 12, temp: -5, noise: -1, watts: 0, formFactor: 'ATX', maxGpuMm: 380, rgb: true, unlockLevel: 1, color: '#1e293b', accent: '#00f0ff' },
+    { id: 'case_titan', cat: 'case', name: 'Titan Panorama 6D XL', price: 230, perf: 20, temp: -8, noise: -2, watts: 0, formFactor: 'ATX', maxGpuMm: 430, rgb: true, unlockLevel: 3, color: '#0f172a', accent: '#a855f7' },
 
     // Placas Madre
-    { id: 'mobo_b660m', cat: 'mobo', name: 'Prime B660M DDR4', price: 125, perf: 10, temp: 0, noise: 0, watts: 35, socket: 'LGA1700', ramType: 'DDR4', formFactor: 'mATX', rgb: false },
-    { id: 'mobo_z790', cat: 'mobo', name: 'Apex Z790 Pro DDR5', price: 245, perf: 22, temp: -2, noise: 0, watts: 55, socket: 'LGA1700', ramType: 'DDR5', formFactor: 'ATX', rgb: true },
-    { id: 'mobo_x670e', cat: 'mobo', name: 'Creator X670E Carbon', price: 320, perf: 28, temp: -3, noise: 0, watts: 65, socket: 'AM5', ramType: 'DDR5', formFactor: 'ATX', rgb: true },
+    { id: 'mobo_b660m', cat: 'mobo', name: 'Prime B660M DDR4', price: 125, perf: 10, temp: 0, noise: 0, watts: 35, socket: 'LGA1700', ramType: 'DDR4', formFactor: 'mATX', rgb: false, unlockLevel: 1 },
+    { id: 'mobo_z790', cat: 'mobo', name: 'Apex Z790 Pro DDR5', price: 245, perf: 22, temp: -2, noise: 0, watts: 55, socket: 'LGA1700', ramType: 'DDR5', formFactor: 'ATX', rgb: true, unlockLevel: 2 },
+    { id: 'mobo_x670e', cat: 'mobo', name: 'Creator X670E Carbon', price: 320, perf: 28, temp: -3, noise: 0, watts: 65, socket: 'AM5', ramType: 'DDR5', formFactor: 'ATX', rgb: true, unlockLevel: 2 },
 
     // Procesadores
-    { id: 'cpu_i5_13400', cat: 'cpu', name: 'Core i5-13400F (10C)', price: 195, perf: 26, temp: 12, noise: 2, watts: 110, socket: 'LGA1700', tdp: 110 },
-    { id: 'cpu_i7_14700k', cat: 'cpu', name: 'Core i7-14700K (20C)', price: 385, perf: 44, temp: 22, noise: 4, watts: 210, socket: 'LGA1700', tdp: 210 },
-    { id: 'cpu_r7_7800x3d', cat: 'cpu', name: 'Ryzen 7 7800X3D (8C)', price: 395, perf: 48, temp: 15, noise: 2, watts: 120, socket: 'AM5', tdp: 120 },
-    { id: 'cpu_r9_7950x', cat: 'cpu', name: 'Ryzen 9 7950X (16C)', price: 540, perf: 56, temp: 25, noise: 5, watts: 220, socket: 'AM5', tdp: 220 },
+    { id: 'cpu_i5_13400', cat: 'cpu', name: 'Core i5-13400F (10C)', price: 195, perf: 26, temp: 12, noise: 2, watts: 110, socket: 'LGA1700', tdp: 110, unlockLevel: 1 },
+    { id: 'cpu_i7_14700k', cat: 'cpu', name: 'Core i7-14700K (20C)', price: 385, perf: 44, temp: 22, noise: 4, watts: 210, socket: 'LGA1700', tdp: 210, unlockLevel: 2 },
+    { id: 'cpu_r7_7800x3d', cat: 'cpu', name: 'Ryzen 7 7800X3D (8C)', price: 395, perf: 48, temp: 15, noise: 2, watts: 120, socket: 'AM5', tdp: 120, unlockLevel: 2 },
+    { id: 'cpu_r9_7950x', cat: 'cpu', name: 'Ryzen 9 7950X (16C)', price: 540, perf: 56, temp: 25, noise: 5, watts: 220, socket: 'AM5', tdp: 220, unlockLevel: 3 },
 
     // Memoria RAM
-    { id: 'ram_16_ddr4', cat: 'ram', name: '16GB DDR4-3200 CL16', price: 55, perf: 10, temp: 2, noise: 0, watts: 10, ramType: 'DDR4', gb: 16, rgb: false },
-    { id: 'ram_32_ddr5', cat: 'ram', name: '32GB DDR5-6400 RGB', price: 135, perf: 20, temp: 3, noise: 0, watts: 16, ramType: 'DDR5', gb: 32, rgb: true },
-    { id: 'ram_64_ddr5', cat: 'ram', name: '64GB DDR5-6800 Studio', price: 240, perf: 28, temp: 4, noise: 0, watts: 22, ramType: 'DDR5', gb: 64, rgb: true },
+    { id: 'ram_16_ddr4', cat: 'ram', name: '16GB DDR4-3200 CL16', price: 55, perf: 10, temp: 2, noise: 0, watts: 10, ramType: 'DDR4', gb: 16, rgb: false, unlockLevel: 1 },
+    { id: 'ram_32_ddr5', cat: 'ram', name: '32GB DDR5-6400 RGB', price: 135, perf: 20, temp: 3, noise: 0, watts: 16, ramType: 'DDR5', gb: 32, rgb: true, unlockLevel: 1 },
+    { id: 'ram_64_ddr5', cat: 'ram', name: '64GB DDR5-6800 Studio', price: 240, perf: 28, temp: 4, noise: 0, watts: 22, ramType: 'DDR5', gb: 64, rgb: true, unlockLevel: 2 },
 
     // Almacenamiento
-    { id: 'ssd_1tb_nvme', cat: 'storage', name: '1TB NVMe PCIe 4.0', price: 75, perf: 12, temp: 2, noise: 0, watts: 8, tb: 1 },
-    { id: 'ssd_2tb_gen4', cat: 'storage', name: '2TB NVMe Pro 7400MB/s', price: 145, perf: 18, temp: 3, noise: 0, watts: 10, tb: 2 },
-    { id: 'ssd_4tb_gen5', cat: 'storage', name: '4TB NVMe PCIe 5.0 Extreme', price: 295, perf: 25, temp: 5, noise: 0, watts: 14, tb: 4 },
+    { id: 'ssd_1tb_nvme', cat: 'storage', name: '1TB NVMe PCIe 4.0', price: 75, perf: 12, temp: 2, noise: 0, watts: 8, tb: 1, unlockLevel: 1 },
+    { id: 'ssd_2tb_gen4', cat: 'storage', name: '2TB NVMe Pro 7400MB/s', price: 145, perf: 18, temp: 3, noise: 0, watts: 10, tb: 2, unlockLevel: 1 },
+    { id: 'ssd_4tb_gen5', cat: 'storage', name: '4TB NVMe PCIe 5.0 Extreme', price: 295, perf: 25, temp: 5, noise: 0, watts: 14, tb: 4, unlockLevel: 3 },
 
     // Tarjetas Gráficas
-    { id: 'gpu_3060', cat: 'gpu', name: 'GeForce RTX 3060 12GB', price: 285, perf: 34, temp: 16, noise: 4, watts: 170, lengthMm: 245, rgb: false, vram: 12 },
-    { id: 'gpu_4070s', cat: 'gpu', name: 'GeForce RTX 4070 Super', price: 580, perf: 56, temp: 20, noise: 3, watts: 220, lengthMm: 300, rgb: true, vram: 12 },
-    { id: 'gpu_4080s', cat: 'gpu', name: 'GeForce RTX 4080 Super', price: 960, perf: 74, temp: 25, noise: 4, watts: 320, lengthMm: 336, rgb: true, vram: 16 },
-    { id: 'gpu_4090', cat: 'gpu', name: 'GeForce RTX 4090 Matrix 24G', price: 1590, perf: 96, temp: 33, noise: 6, watts: 450, lengthMm: 358, rgb: true, vram: 24 },
+    { id: 'gpu_3060', cat: 'gpu', name: 'GeForce RTX 3060 12GB', price: 285, perf: 34, temp: 16, noise: 4, watts: 170, lengthMm: 245, rgb: false, vram: 12, unlockLevel: 1 },
+    { id: 'gpu_4070s', cat: 'gpu', name: 'GeForce RTX 4070 Super', price: 580, perf: 56, temp: 20, noise: 3, watts: 220, lengthMm: 300, rgb: true, vram: 12, unlockLevel: 1 },
+    { id: 'gpu_4080s', cat: 'gpu', name: 'GeForce RTX 4080 Super', price: 960, perf: 74, temp: 25, noise: 4, watts: 320, lengthMm: 336, rgb: true, vram: 16, unlockLevel: 3 },
+    { id: 'gpu_4090', cat: 'gpu', name: 'GeForce RTX 4090 Matrix 24G', price: 1590, perf: 96, temp: 33, noise: 6, watts: 450, lengthMm: 358, rgb: true, vram: 24, unlockLevel: 4 },
 
     // Fuentes de Poder
-    { id: 'psu_650w', cat: 'psu', name: '650W 80+ Bronze', price: 70, perf: 5, temp: 2, noise: 2, watts: 0, capacityW: 650, modular: false },
-    { id: 'psu_850w', cat: 'psu', name: '850W 80+ Gold Modular', price: 125, perf: 10, temp: 0, noise: -1, watts: 0, capacityW: 850, modular: true },
-    { id: 'psu_1200w', cat: 'psu', name: '1200W Platinum ATX 3.0', price: 215, perf: 16, temp: -2, noise: -2, watts: 0, capacityW: 1200, modular: true },
+    { id: 'psu_650w', cat: 'psu', name: '650W 80+ Bronze', price: 70, perf: 5, temp: 2, noise: 2, watts: 0, capacityW: 650, modular: false, unlockLevel: 1 },
+    { id: 'psu_850w', cat: 'psu', name: '850W 80+ Gold Modular', price: 125, perf: 10, temp: 0, noise: -1, watts: 0, capacityW: 850, modular: true, unlockLevel: 1 },
+    { id: 'psu_1200w', cat: 'psu', name: '1200W Platinum ATX 3.0', price: 215, perf: 16, temp: -2, noise: -2, watts: 0, capacityW: 1200, modular: true, unlockLevel: 3 },
 
     // Refrigeración
-    { id: 'cooler_air', cat: 'cooler', name: 'AirFlow Tower 120mm', price: 45, perf: 8, temp: -12, noise: 1, watts: 6, coolingCap: 150, isAio: false, rgb: false },
-    { id: 'cooler_dual', cat: 'cooler', name: 'DualTwin Pro Silent Cooler', price: 85, perf: 14, temp: -20, noise: -4, watts: 8, coolingCap: 230, isAio: false, rgb: true },
-    { id: 'cooler_aio240', cat: 'cooler', name: 'HydroLoop 240mm ARGB', price: 130, perf: 18, temp: -26, noise: -2, watts: 14, coolingCap: 260, isAio: true, rgb: true },
-    { id: 'cooler_aio360', cat: 'cooler', name: 'Chronos 360mm Infinity AIO', price: 210, perf: 25, temp: -34, noise: -3, watts: 20, coolingCap: 360, isAio: true, rgb: true }
+    { id: 'cooler_air', cat: 'cooler', name: 'AirFlow Tower 120mm', price: 45, perf: 8, temp: -12, noise: 1, watts: 6, coolingCap: 150, isAio: false, rgb: false, unlockLevel: 1 },
+    { id: 'cooler_dual', cat: 'cooler', name: 'DualTwin Pro Silent Cooler', price: 85, perf: 14, temp: -20, noise: -4, watts: 8, coolingCap: 230, isAio: false, rgb: true, unlockLevel: 1 },
+    { id: 'cooler_aio240', cat: 'cooler', name: 'HydroLoop 240mm ARGB', price: 130, perf: 18, temp: -26, noise: -2, watts: 14, coolingCap: 260, isAio: true, rgb: true, unlockLevel: 2 },
+    { id: 'cooler_aio360', cat: 'cooler', name: 'Chronos 360mm Infinity AIO', price: 210, perf: 25, temp: -34, noise: -3, watts: 20, coolingCap: 360, isAio: true, rgb: true, unlockLevel: 3 }
   ];
 
   const CLIENTS = [
@@ -685,81 +824,148 @@
       archetype: 'eSports Competitivo',
       budget: 1350,
       patience: 'Media',
-      quote: '"Busco fluidez competitiva y buena refrigeración sin gastar de más."',
-      minPerf: 125,
+      quote: '"Busco fluidez competitiva (240+ FPS) y buena refrigeración sin gastar de más."',
+      minPerf: 122,
       maxTemp: 76,
       maxNoise: 44,
       wantsRgb: false,
       minRamGb: 16,
-      rewardMult: 1.24,
-      xpReward: 95
+      minStorageTb: 1,
+      rewardMult: 1.25,
+      xpReward: 95,
+      presetBuild: null
     },
     {
       id: 'c2',
       name: 'Valeria Méndez',
-      archetype: 'Streaming y Edición',
+      archetype: 'Edición de Video 4K & Streaming',
       budget: 2150,
       patience: 'Alta',
-      quote: '"Edito video 4K y hago streaming; necesito RAM generosa, buen SSD y potencia real."',
-      minPerf: 175,
-      maxTemp: 78,
-      maxNoise: 42,
+      quote: '"Edito video 4K y hago streaming: necesito ≥32GB RAM, ≥2TB SSD, silenciosa y con RGB elegante."',
+      minPerf: 170,
+      maxTemp: 76,
+      maxNoise: 38,
       wantsRgb: true,
       minRamGb: 32,
-      rewardMult: 1.26,
-      xpReward: 140
+      minStorageTb: 2,
+      rewardMult: 1.28,
+      xpReward: 145,
+      presetBuild: null
     },
     {
       id: 'c3',
       name: 'Mateo Rojas',
-      archetype: 'Silent Rig',
-      budget: 1750,
+      archetype: 'Dilema: Potencia en Silencio',
+      budget: 1850,
       patience: 'Baja',
-      quote: '"Trabajo de noche en silencio absoluto. Odio los ventiladores ruidosos o las altas temps."',
-      minPerf: 140,
-      maxTemp: 72,
-      maxNoise: 34,
+      quote: '"Quiero potencia alta (≥155) pero odio el ruido (≤32dB) y el calor (≤70°C). ¡Equilíbralo bien!"',
+      minPerf: 155,
+      maxTemp: 70,
+      maxNoise: 32,
       wantsRgb: false,
       minRamGb: 32,
-      rewardMult: 1.28,
-      xpReward: 125
+      minStorageTb: 1,
+      rewardMult: 1.32,
+      xpReward: 135,
+      presetBuild: null
     },
     {
       id: 'c4',
-      name: 'Sofía Castellanos',
-      archetype: 'Monstruo 6D / RGB',
-      budget: 3350,
+      name: 'Camila Duarte',
+      archetype: 'Upgrade de PC Vieja',
+      budget: 920,
       patience: 'Alta',
-      quote: '"Quiero un equipo extremo con iluminación RGB brillante y refrigeración de alto nivel."',
-      minPerf: 235,
+      quote: '"Traje mi torre vieja (gabinete mATX, placa B660M y fuente 650W). ¡Actualízala sin pasarte del presupuesto!"',
+      minPerf: 130,
+      maxTemp: 77,
+      maxNoise: 43,
+      wantsRgb: false,
+      minRamGb: 16,
+      minStorageTb: 1,
+      rewardMult: 1.35,
+      xpReward: 120,
+      presetBuild: {
+        case: 'case_aero',
+        mobo: 'mobo_b660m',
+        cpu: null,
+        ram: 'ram_16_ddr4',
+        storage: null,
+        gpu: null,
+        psu: 'psu_650w',
+        cooler: 'cooler_air'
+      }
+    },
+    {
+      id: 'c5',
+      name: 'Carlos Villalobos',
+      archetype: 'Oficina Ejecutiva Silenciosa',
+      budget: 980,
+      patience: 'Alta',
+      quote: '"Es para un despacho contable: bajo consumo, cero luces RGB y máximo silencio (≤34dB)."',
+      minPerf: 98,
+      maxTemp: 72,
+      maxNoise: 34,
+      wantsRgb: false,
+      forbidRgb: true,
+      minRamGb: 16,
+      minStorageTb: 1,
+      rewardMult: 1.24,
+      xpReward: 85,
+      presetBuild: null
+    },
+    {
+      id: 'c6',
+      name: 'Sofía Castellanos',
+      archetype: 'Workstation / Monstruo 6D',
+      budget: 3450,
+      patience: 'Alta',
+      quote: '"Quiero un equipo extremo (≥230 perf) con RGB total, ≥32GB DDR5 y temperaturas bajo control."',
+      minPerf: 230,
       maxTemp: 75,
       maxNoise: 45,
       wantsRgb: true,
       minRamGb: 32,
-      rewardMult: 1.30,
-      xpReward: 210
-    },
-    {
-      id: 'c5',
-      name: 'Diego Navarro',
-      archetype: 'Presupuesto Ajustado',
-      budget: 980,
-      patience: 'Media',
-      quote: '"Armemos algo sólido y compatible que arranque bien sin pasarme del presupuesto."',
-      minPerf: 95,
-      maxTemp: 80,
-      maxNoise: 46,
-      wantsRgb: false,
-      minRamGb: 16,
-      rewardMult: 1.22,
-      xpReward: 75
+      minStorageTb: 2,
+      rewardMult: 1.32,
+      xpReward: 215,
+      presetBuild: null
     }
   ];
 
   const UPGRADES = [
-    { id: 'up_bench', name: 'Banco Antiestático Pro', cost: 260, desc: '+12% en puntuación final y +15 XP extra por entrega.' },
-    { id: 'up_vent', name: 'Extracción Térmica del Local', cost: 340, desc: 'Reduce -4°C en todas las pruebas y mejora la tolerancia térmica.' },
-    { id: 'up_loung', name: 'Rincón de Descanso y Café', cost: 220, desc: 'Recupera +15% energía extra al descansar o dormir.' }
+    { id: 'up_bench', name: 'Banco Antiestático Pro', cost: 260, desc: '+10% puntuación final y +15 XP extra por entrega.' },
+    { id: 'up_vent', name: 'Extracción Térmica del Taller', cost: 340, desc: 'Reduce -4°C en todas las pruebas térmicas.' },
+    { id: 'up_loung', name: 'Rincón de Descanso y Café', cost: 220, desc: 'Recupera +15% energía extra al descansar o dormir.' },
+    { id: 'up_assistant', name: 'Contratar Ayudante Junior', cost: 680, desc: 'Reduce un 35% el gasto de energía al montar y otorga +$65 pasivos por entrega.' },
+    { id: 'up_showroom', name: 'Ampliación Showroom 6D', cost: 950, desc: 'Aumenta +12% los pagos de todos los clientes y mejora la reputación ganada.' }
+  ];
+
+  const ACHIEVEMENTS = [
+    { id: 'ach_first', title: 'Primer Arranque', desc: 'Completa tu primera entrega exitosa.', check: s => s.deliveriesCount >= 1 },
+    { id: 'ach_5builds', title: 'Técnico Confiable', desc: 'Entrega 5 equipos a clientes.', check: s => s.deliveriesCount >= 5 },
+    { id: 'ach_rep4', title: 'Estrella del Barrio', desc: 'Alcanza una reputación de ★ 4.0 o superior.', check: s => s.reputation >= 4.0 },
+    { id: 'ach_team', title: 'Jefe de Taller', desc: 'Contrata un ayudante o amplía el showroom.', check: s => s.upgrades.includes('up_assistant') || s.upgrades.includes('up_showroom') },
+    { id: 'ach_rich', title: 'Capital Sólido', desc: 'Acumula $3,500 en la caja del taller.', check: s => s.cash >= 3500 },
+    { id: 'ach_master', title: 'Maestro RigCraft 6D', desc: 'Alcanza Nivel 5 y reputación ★ 4.5.', check: s => s.level >= 5 && s.reputation >= 4.5 }
+  ];
+
+  const ONBOARDING_STEPS = [
+    {
+      title: '1. Elige e instala las 8 piezas',
+      desc: 'Usa el Catálogo de Hardware a la izquierda. Verás compatibilidad de socket/RAM, cuello de botella y puntos de rendimiento por dólar ($).'
+    },
+    {
+      title: '2. Enciende el PC y revisa el monitor',
+      desc: 'Pulsa "Encender PC" abajo (o haz clic en el botón azul del gabinete 3D) para ejecutar el diagnóstico UEFI POST.'
+    },
+    {
+      title: '3. Ejecuta la Prueba de Estrés',
+      desc: 'Con el PC encendido, pulsa "Prueba Estrés" para validar temperaturas y ruido bajo carga (+10% de bono al entregar).'
+    },
+    {
+      title: '4. Entrega el equipo y gestiona tu día',
+      desc: 'Pulsa "Entregar PC" para cobrar. Si no cumples requisitos habrá penalización; cuida tu energía y alquiler en "Vida y Rol".'
+    }
   ];
 
   const RGB_MODES = [
@@ -771,28 +977,31 @@
   ];
 
   const PERIODS = ['Mañana', 'Tarde', 'Noche'];
-  const STORAGE_KEY = 'rigcraft_6d_save_v1';
+  const STORAGE_KEY = 'rigcraft_6d_save_v2';
 
   // =========================================================================
-  // 3. ESTADO DEL JUEGO Y PERSISTENCIA
+  // 3. ESTADO DEL JUEGO, EVENTOS ALEATORIOS Y PERSISTENCIA
   // =========================================================================
   function createDefaultState() {
     return {
-      cash: 1850,
-      personalCash: 320,
+      cash: 1950,
+      personalCash: 340,
       xp: 0,
       level: 1,
-      reputation: 1.0,
+      reputation: 1.5,
       deliveriesCount: 0,
       day: 1,
       periodIndex: 0,
-      energy: 85,
-      hunger: 25,
-      dailyRent: 85,
+      energy: 90,
+      hunger: 20,
+      dailyRent: 65,
       clientIndex: 0,
       activeCategory: 'case',
       rgbMode: 'cyan',
       upgrades: [],
+      onboardingStep: 0,
+      onboardingDone: false,
+      activeEvent: null, // { id, title, desc, priceMult, defectiveCat }
       build: {
         case: null,
         mobo: null,
@@ -815,9 +1024,10 @@
 
   let state = createDefaultState();
   let isPoweredOn = false;
-  let bootProgress = 0; // 0 apagado, 0..1 arrancando, >=1 listo
+  let bootProgress = 0;
   let stressActive = false;
-  let stressProgress = 0; // 0..100
+  let stressProgress = 0;
+  let installPulseTimer = 0;
 
   function loadState() {
     try {
@@ -849,6 +1059,55 @@
     return CLIENTS[state.clientIndex % CLIENTS.length];
   }
 
+  function getEffectivePartPrice(part) {
+    const mult = state.activeEvent?.priceMult || 1;
+    return Math.max(15, Math.round(part.price * mult));
+  }
+
+  function applyClientPresetIfNeeded() {
+    const client = getCurrentClient();
+    const hasAnyPart = Object.values(state.build).some(Boolean);
+    if (!hasAnyPart && client.presetBuild) {
+      state.build = { ...createDefaultState().build, ...client.presetBuild };
+      showToast(`${client.name} dejó su PC base en el banco para mejorarla (sin costo inicial).`, 'info');
+    }
+  }
+
+  function triggerRandomEvent() {
+    const roll = Math.random();
+    if (roll < 0.35) {
+      state.activeEvent = {
+        id: 'ev_sale',
+        title: 'Oferta Relámpago de Proveedor (-15% precios)',
+        desc: 'Todas las piezas cuestan 15% menos durante esta jornada.',
+        priceMult: 0.85,
+        defectiveCat: null
+      };
+      showToast('📉 Evento: ¡Oferta de proveedor! -15% en piezas hoy.', 'success');
+    } else if (roll < 0.65) {
+      state.activeEvent = {
+        id: 'ev_spike',
+        title: 'Escasez de Silicio (+12% precios)',
+        desc: 'Subieron temporalmente los costos de importación.',
+        priceMult: 1.12,
+        defectiveCat: null
+      };
+      showToast('📈 Evento: Subida temporal del 12% en hardware.', 'warn');
+    } else {
+      const cats = ['ram', 'storage', 'psu', 'cooler'];
+      const chosen = cats[Math.floor(Math.random() * cats.length)];
+      const catLabel = CATEGORIES.find(c => c.id === chosen)?.label || chosen;
+      state.activeEvent = {
+        id: 'ev_defect',
+        title: `Lote Defectuoso en ${catLabel}`,
+        desc: `Una pieza de ${catLabel} puede fallar al arrancar; reemplazarla es gratis.`,
+        priceMult: 1.0,
+        defectiveCat: chosen
+      };
+      showToast(`⚠️ Evento: Posible unidad defectuosa en ${catLabel}.`, 'warn');
+    }
+  }
+
   function showToast(msg, kind = 'info') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -868,11 +1127,11 @@
       el.style.transform = 'translateY(-6px)';
       el.style.transition = 'all 0.2s ease';
       setTimeout(() => el.remove(), 220);
-    }, 2800);
+    }, 3000);
   }
 
   // =========================================================================
-  // 4. LÓGICA DE COMPATIBILIDAD, TELEMETRÍA Y AJUSTE AL CLIENTE
+  // 4. LÓGICA DE COMPATIBILIDAD, CUELLOS DE BOTELLA Y TELEMETRÍA
   // =========================================================================
   function getPart(id) {
     return PARTS.find(p => p.id === id) || null;
@@ -883,17 +1142,26 @@
   }
 
   function getBuildCost() {
-    return getInstalledList().reduce((sum, p) => sum + p.price, 0);
+    const client = getCurrentClient();
+    const preset = client.presetBuild || {};
+    return Object.entries(state.build).reduce((sum, [slot, partId]) => {
+      if (!partId) return sum;
+      if (preset[slot] === partId) return sum; // Piezas preinstaladas del cliente no se cobran al técnico
+      const p = getPart(partId);
+      return sum + (p ? getEffectivePartPrice(p) : 0);
+    }, 0);
   }
 
   function getPartCompatibilityIssue(part) {
-    const { case: cId, mobo: mId, cpu: cpuId, ram: ramId, gpu: gpuId, psu: psuId } = state.build;
+    if ((part.unlockLevel || 1) > state.level) {
+      return `Requiere Nivel ${part.unlockLevel} para desbloquear`;
+    }
+    const { case: cId, mobo: mId, cpu: cpuId, ram: ramId, gpu: gpuId } = state.build;
     const c = getPart(cId);
     const m = getPart(mId);
     const cpu = getPart(cpuId);
     const ram = getPart(ramId);
     const gpu = getPart(gpuId);
-    const psu = getPart(psuId);
 
     if (part.cat === 'mobo' && c && c.formFactor === 'mATX' && part.formFactor === 'ATX') {
       return 'Placa ATX no entra en gabinete mATX';
@@ -902,7 +1170,7 @@
       return 'Gabinete mATX muy pequeño para placa ATX';
     }
     if (part.cat === 'cpu' && m && part.socket !== m.socket) {
-      return `Socket ${part.socket} incompatible con ${m.socket}`;
+      return `Socket ${part.socket} incompatible con placa ${m.socket}`;
     }
     if (part.cat === 'mobo' && cpu && part.socket !== cpu.socket) {
       return `Placa ${part.socket} incompatible con CPU ${cpu.socket}`;
@@ -914,7 +1182,7 @@
       return `Placa ${part.ramType} incompatible con RAM ${ram.ramType}`;
     }
     if (part.cat === 'gpu' && c && part.lengthMm > c.maxGpuMm) {
-      return `GPU (${part.lengthMm}mm) excede máximo (${c.maxGpuMm}mm)`;
+      return `GPU (${part.lengthMm}mm) excede máximo del gabinete (${c.maxGpuMm}mm)`;
     }
     if (part.cat === 'case' && gpu && gpu.lengthMm > part.maxGpuMm) {
       return `Gabinete no admite GPU de ${gpu.lengthMm}mm`;
@@ -936,7 +1204,8 @@
     const requiredSlots = ['case', 'mobo', 'cpu', 'ram', 'storage', 'gpu', 'psu', 'cooler'];
     const missingSlots = requiredSlots.filter(slot => !state.build[slot]);
     if (missingSlots.length > 0) {
-      issues.push(`Faltan ${missingSlots.length} pieza(s) clave para completar el PC.`);
+      const names = missingSlots.map(s => CATEGORIES.find(c => c.id === s)?.label || s).join(', ');
+      issues.push(`Faltan ${missingSlots.length} pieza(s): ${names}.`);
     }
 
     installed.forEach(p => {
@@ -944,26 +1213,50 @@
       if (issue) issues.push(`${p.name}: ${issue}`);
     });
 
+    if (state.activeEvent?.defectiveCat && state.build[state.activeEvent.defectiveCat]) {
+      const catName = CATEGORIES.find(c => c.id === state.activeEvent.defectiveCat)?.label || state.activeEvent.defectiveCat;
+      issues.push(`Unidad defectuosa detectada en ${catName}: retírala y vuelve a montarla.`);
+    }
+
     const loadWatts = installed.reduce((s, p) => s + (p.watts || 0), 0);
     const psu = getPart(state.build.psu);
     const psuCap = psu ? psu.capacityW : 0;
     if (psu && loadWatts > psuCap) {
-      issues.push(`Consumo (${loadWatts}W) supera la fuente (${psuCap}W).`);
+      issues.push(`La fuente (${psuCap}W) no alcanza para el consumo (${loadWatts}W).`);
     } else if (psu && loadWatts > psuCap * 0.88) {
       warnings.push(`Fuente cerca del límite (${loadWatts}W / ${psuCap}W).`);
     }
 
     const cpu = getPart(state.build.cpu);
+    const gpu = getPart(state.build.gpu);
     const cooler = getPart(state.build.cooler);
-    if (cpu && cooler && cooler.coolingCap < cpu.tdp) {
-      warnings.push(`Disipador (${cooler.coolingCap}W) justo para TDP ${cpu.tdp}W.`);
+
+    // Detección explícita de cuellos de botella CPU <-> GPU
+    let bottleneckPenalty = 0;
+    if (cpu && gpu) {
+      if (gpu.perf - cpu.perf >= 34) {
+        bottleneckPenalty = 10;
+        warnings.push(`Cuello de botella: ${cpu.name} limita a ${gpu.name} (-10 rend.).`);
+      } else if (cpu.perf - gpu.perf >= 26) {
+        bottleneckPenalty = 6;
+        warnings.push(`Cuello de botella gráfico: ${gpu.name} frena a ${cpu.name} (-6 rend.).`);
+      }
     }
 
-    const perfScore = installed.reduce((s, p) => s + (p.perf || 0), 0);
+    if (cpu && cooler && cooler.coolingCap < cpu.tdp) {
+      warnings.push(`Sobrecalentamiento probable: ${cooler.name} (${cooler.coolingCap}W) corto para CPU (${cpu.tdp}W).`);
+    }
+
+    const rawPerf = installed.reduce((s, p) => s + (p.perf || 0), 0);
+    const perfScore = Math.max(0, rawPerf - bottleneckPenalty);
+
     const ventBonus = state.upgrades.includes('up_vent') ? -4 : 0;
     const stressExtra = stressActive ? 9 : (stressProgress > 0 ? 4 : 0);
     const rawTemp = 31 + installed.reduce((s, p) => s + (p.temp || 0), 0) + ventBonus + stressExtra;
     const tempC = Math.max(28, Math.min(99, Math.round(rawTemp)));
+    if (tempC >= 85 && installed.length >= 4) {
+      warnings.push(`Alerta térmica (${tempC}°C): mejora refrigeración o gabinete.`);
+    }
 
     const stressNoise = stressActive ? 6 : 0;
     const rawNoise = 25 + installed.reduce((s, p) => s + (p.noise || 0), 0) + stressNoise;
@@ -971,6 +1264,7 @@
 
     const hasRgb = installed.some(p => p.rgb);
     const ramGb = state.build.ram ? (getPart(state.build.ram)?.gb || 0) : 0;
+    const storageTb = state.build.storage ? (getPart(state.build.storage)?.tb || 0) : 0;
     const simFps = issues.length === 0 && missingSlots.length === 0
       ? Math.max(35, Math.round(perfScore * (stressActive ? 0.86 : 1.08) + (state.build.gpu ? 24 : 0)))
       : 0;
@@ -983,10 +1277,12 @@
       loadWatts,
       psuCap,
       perfScore,
+      bottleneckPenalty,
       tempC,
       noiseDb,
       hasRgb,
       ramGb,
+      storageTb,
       simFps,
       canPost: issues.length === 0 && missingSlots.length === 0
     };
@@ -995,28 +1291,34 @@
   function computeClientFit(telemetry) {
     const client = getCurrentClient();
     const cost = getBuildCost();
-    let points = 0;
-    const maxPoints = 5;
-
-    if (cost <= client.budget) points += 1;
-    if (telemetry.perfScore >= client.minPerf) points += 1;
-    if (telemetry.tempC <= client.maxTemp) points += 1;
-    if (telemetry.noiseDb <= client.maxNoise) points += 1;
-    if (!client.wantsRgb || telemetry.hasRgb) points += 1;
-
+    const checks = [
+      { ok: cost <= client.budget, label: `Presupuesto ≤$${client.budget}` },
+      { ok: telemetry.perfScore >= client.minPerf, label: `Rendimiento ≥${client.minPerf}` },
+      { ok: telemetry.tempC <= client.maxTemp, label: `Temp ≤${client.maxTemp}°C` },
+      { ok: telemetry.noiseDb <= client.maxNoise, label: `Ruido ≤${client.maxNoise}dB` },
+      { ok: telemetry.ramGb >= client.minRamGb, label: `RAM ≥${client.minRamGb}GB` },
+      { ok: telemetry.storageTb >= (client.minStorageTb || 1), label: `SSD ≥${client.minStorageTb || 1}TB` },
+      {
+        ok: client.forbidRgb ? !telemetry.hasRgb : (!client.wantsRgb || telemetry.hasRgb),
+        label: client.forbidRgb ? 'Sin luces RGB' : (client.wantsRgb ? 'Incluye RGB' : 'RGB Opcional')
+      }
+    ];
+    const met = checks.filter(c => c.ok).length;
+    const unmet = checks.filter(c => !c.ok).map(c => c.label);
     return {
-      pct: Math.round((points / maxPoints) * 100),
-      points,
-      maxPoints,
+      pct: Math.round((met / checks.length) * 100),
+      met,
+      total: checks.length,
+      unmet,
+      checks,
       cost,
       client
     };
   }
 
   // =========================================================================
-  // 5. ESCENA THREE.JS 6D, TEXTURAS PBR Y HARDWARE DETALLADO
+  // 5. ESCENA THREE.JS 6D Y HARDWARE DETALLADO
   // =========================================================================
-  // ESCENA
   const container = document.getElementById('scene-container');
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
@@ -1040,7 +1342,6 @@
   controls.maxDistance = 13.5;
   controls.maxPolarAngle = Math.PI * 0.49;
 
-  // Texturas procedurales PBR
   function createWoodTexture() {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -1080,50 +1381,6 @@
   const woodTex = createWoodTexture();
   const pcbTex = createPcbTexture();
 
-  // Textura de metal cepillado y rejilla de ventilación para acabados más realistas
-  function createBrushedMetalTexture() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 256;
-    const g = canvas.getContext('2d');
-    g.fillStyle = '#263244';
-    g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 420; i++) {
-      const y = (i * 7) % 256;
-      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(2,6,23,0.12)';
-      g.fillRect(0, y, 256, 1.5);
-    }
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2, 2);
-    return tex;
-  }
-
-  function createMeshGrilleTexture() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 256;
-    const g = canvas.getContext('2d');
-    g.fillStyle = '#0b1220';
-    g.fillRect(0, 0, 256, 256);
-    g.fillStyle = '#1e293b';
-    for (let y = 6; y < 256; y += 10) {
-      for (let x = 6; x < 256; x += 10) {
-        g.beginPath();
-        g.arc(x, y, 2.6, 0, Math.PI * 2);
-        g.fill();
-      }
-    }
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 5);
-    return tex;
-  }
-
-  const brushedTex = createBrushedMetalTexture();
-  const grilleTex = createMeshGrilleTexture();
-
-  // Iluminación de estudio con luz de acento ambiental
   const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e1b4b, 0.78);
   scene.add(hemiLight);
 
@@ -1144,15 +1401,10 @@
   rimLight.position.set(-6, 4.5, -4);
   scene.add(rimLight);
 
-  const warmFillLight = new THREE.PointLight(0xf59e0b, 0.45, 9);
-  warmFillLight.position.set(2.4, 2.2, 1.8);
-  scene.add(warmFillLight);
-
   const rgbPointLight = new THREE.PointLight(0x00f0ff, 0, 7.5);
   rgbPointLight.position.set(-0.6, 1.75, 0.45);
   scene.add(rgbPointLight);
 
-  // Entorno del taller: piso, escritorio de madera, alfombrilla, periféricos y monitor
   const studioGroup = new THREE.Group();
   scene.add(studioGroup);
 
@@ -1173,7 +1425,6 @@
   deskMesh.castShadow = true;
   studioGroup.add(deskMesh);
 
-  // Patas metálicas del escritorio
   const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.35 });
   [[-3.6, 0.46, -1.7], [4.8, 0.46, -1.7], [-3.6, 0.46, 1.7], [4.8, 0.46, 1.7]].forEach(([x, y, z]) => {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.92, 0.14), legMat);
@@ -1182,7 +1433,6 @@
     studioGroup.add(leg);
   });
 
-  // Alfombrilla, teclado mecánico y ratón
   const padMesh = new THREE.Mesh(
     new THREE.BoxGeometry(2.6, 0.02, 1.35),
     new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 })
@@ -1207,40 +1457,6 @@
   mouseMesh.castShadow = true;
   studioGroup.add(mouseMesh);
 
-  // Panel acústico trasero y lámpara de estudio para mayor profundidad visual
-  const wallPanel = new THREE.Mesh(
-    new THREE.BoxGeometry(8.6, 3.2, 0.14),
-    new THREE.MeshStandardMaterial({ map: brushedTex, color: 0x172033, roughness: 0.65, metalness: 0.35 })
-  );
-  wallPanel.position.set(0.6, 2.45, -2.35);
-  wallPanel.receiveShadow = true;
-  studioGroup.add(wallPanel);
-
-  const deskLampBase = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.16, 0.2, 0.05, 20),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.25 })
-  );
-  deskLampBase.position.set(-2.95, 1.03, -1.15);
-  deskLampBase.castShadow = true;
-  studioGroup.add(deskLampBase);
-
-  const deskLampArm = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.025, 0.025, 0.92, 12),
-    new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.85, roughness: 0.25 })
-  );
-  deskLampArm.position.set(-2.95, 1.48, -1.15);
-  deskLampArm.rotation.z = -0.18;
-  studioGroup.add(deskLampArm);
-
-  const deskLampHead = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.07, 0.16),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.75, roughness: 0.28 })
-  );
-  deskLampHead.position.set(-2.72, 1.92, -1.15);
-  deskLampHead.rotation.z = -0.25;
-  studioGroup.add(deskLampHead);
-
-  // Monitor Ultrawide 34" con lienzo dinámico en tiempo real
   const monitorCanvas = document.createElement('canvas');
   monitorCanvas.width = 640;
   monitorCanvas.height = 320;
@@ -1280,7 +1496,6 @@
   screenMesh.position.set(0, 1.12, 0.045);
   monitorGroup.add(screenMesh);
 
-  // Grupo del PC en el banco
   const pcRoot = new THREE.Group();
   pcRoot.position.set(-0.65, 1.01, 0.05);
   scene.add(pcRoot);
@@ -1288,7 +1503,6 @@
   const rigPartsGroup = new THREE.Group();
   pcRoot.add(rigPartsGroup);
 
-  // Botón físico de encendido en el frontal del gabinete
   const powerButtonMesh = new THREE.Mesh(
     new THREE.CylinderGeometry(0.045, 0.045, 0.03, 18),
     new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 })
@@ -1299,16 +1513,12 @@
   pcRoot.add(powerButtonMesh);
 
   const animatedFans = [];
-  let rgbAccentMeshes = [];
-  let glassPanelMesh = null;
 
   function rebuildPcMeshes() {
     while (rigPartsGroup.children.length > 0) {
       rigPartsGroup.remove(rigPartsGroup.children[0]);
     }
     animatedFans.length = 0;
-    rgbAccentMeshes = [];
-    glassPanelMesh = null;
 
     const rgbColor = new THREE.Color(RGB_MODES.find(m => m.id === state.rgbMode)?.hex || '#00f0ff');
     const activeGlow = isPoweredOn ? rgbColor.clone().multiplyScalar(0.85) : new THREE.Color(0x000000);
@@ -1361,7 +1571,6 @@
         );
         ring.position.z = 0.032;
         bladeGroup.add(ring);
-        rgbAccentMeshes.push(ring);
       }
 
       fanGroup.add(bladeGroup);
@@ -1371,7 +1580,6 @@
       animatedFans.push(bladeGroup);
     }
 
-    // 1. Gabinete
     if (casePart) {
       const h = casePart.formFactor === 'mATX' ? 1.48 : 1.78;
       const w = 0.72;
@@ -1380,14 +1588,8 @@
 
       const shellMat = new THREE.MeshStandardMaterial({
         color: new THREE.Color(casePart.color),
-        map: brushedTex,
-        metalness: 0.78,
-        roughness: 0.24
-      });
-      const grilleMat = new THREE.MeshStandardMaterial({
-        map: grilleTex,
-        metalness: 0.65,
-        roughness: 0.38
+        metalness: 0.72,
+        roughness: 0.28
       });
 
       const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.05, h, dCase), shellMat);
@@ -1400,10 +1602,6 @@
       topWall.castShadow = true;
       rigPartsGroup.add(topWall);
 
-      const topVent = new THREE.Mesh(new THREE.BoxGeometry(w * 0.68, 0.056, dCase * 0.74), grilleMat);
-      topVent.position.set(0, h + 0.002, 0);
-      rigPartsGroup.add(topVent);
-
       const bottomWall = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, dCase), shellMat);
       bottomWall.position.set(0, 0.04, 0);
       bottomWall.receiveShadow = true;
@@ -1414,19 +1612,6 @@
       frontWall.castShadow = true;
       rigPartsGroup.add(frontWall);
 
-      const frontMeshPanel = new THREE.Mesh(new THREE.BoxGeometry(w * 0.76, h * 0.84, 0.068), grilleMat);
-      frontMeshPanel.position.set(0, h * 0.5, dCase * 0.5 + 0.002);
-      rigPartsGroup.add(frontMeshPanel);
-
-      // Patas de goma anti-vibración del gabinete
-      const footMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.85, metalness: 0.15 });
-      [[-w * 0.34, 0.015, -dCase * 0.34], [w * 0.34, 0.015, -dCase * 0.34], [-w * 0.34, 0.015, dCase * 0.34], [w * 0.34, 0.015, dCase * 0.34]].forEach(([fx, fy, fz]) => {
-        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.03, 14), footMat);
-        foot.position.set(fx, fy, fz);
-        rigPartsGroup.add(foot);
-      });
-
-      // Cubierta inferior PSU (PSU shroud)
       const shroud = new THREE.Mesh(
         new THREE.BoxGeometry(w - 0.06, 0.34, dCase - 0.06),
         new THREE.MeshStandardMaterial({ color: 0x0b1120, metalness: 0.65, roughness: 0.4 })
@@ -1434,11 +1619,9 @@
       shroud.position.set(0, 0.22, 0);
       rigPartsGroup.add(shroud);
 
-      // Ventiladores frontales
       addFan(0.02, 0.68, dCase * 0.5 - 0.04, 'z', casePart.rgb);
       addFan(0.02, 1.12, dCase * 0.5 - 0.04, 'z', casePart.rgb);
 
-      // Vidrio templado lateral derecho
       const glassMat = new THREE.MeshPhysicalMaterial({
         color: 0xdbeafe,
         transparent: true,
@@ -1447,12 +1630,11 @@
         metalness: 0.1,
         reflectivity: 0.9
       });
-      glassPanelMesh = new THREE.Mesh(new THREE.BoxGeometry(0.02, h - 0.08, dCase - 0.08), glassMat);
+      const glassPanelMesh = new THREE.Mesh(new THREE.BoxGeometry(0.02, h - 0.08, dCase - 0.08), glassMat);
       glassPanelMesh.position.set(w * 0.49, h * 0.5, 0);
       rigPartsGroup.add(glassPanelMesh);
     }
 
-    // 2. Placa Madre
     if (moboPart) {
       const moboGroup = new THREE.Group();
       const mh = moboPart.formFactor === 'mATX' ? 0.78 : 0.96;
@@ -1465,39 +1647,14 @@
       pcb.castShadow = true;
       moboGroup.add(pcb);
 
-      const vrmMat = new THREE.MeshStandardMaterial({ map: brushedTex, color: 0x3b495e, metalness: 0.88, roughness: 0.22 });
+      const vrmMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.25 });
       const vrmTop = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.72), vrmMat);
       vrmTop.position.set(0.04, 0.34, 0);
       moboGroup.add(vrmTop);
 
-      // Aletas de disipación VRM y batería CMOS
-      for (let f = -0.28; f <= 0.28; f += 0.07) {
-        const fin = new THREE.Mesh(
-          new THREE.BoxGeometry(0.105, 0.13, 0.016),
-          new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 })
-        );
-        fin.position.set(0.045, 0.34, f);
-        moboGroup.add(fin);
-      }
-
       const vrmLeft = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.64, 0.12), vrmMat);
       vrmLeft.position.set(0.04, 0.02, -0.3);
       moboGroup.add(vrmLeft);
-
-      const pcieSlot = new THREE.Mesh(
-        new THREE.BoxGeometry(0.05, 0.035, 0.44),
-        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.22 })
-      );
-      pcieSlot.position.set(0.03, -0.14, 0.04);
-      moboGroup.add(pcieSlot);
-
-      const cmos = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.045, 0.014, 16),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.15 })
-      );
-      cmos.rotation.z = Math.PI / 2;
-      cmos.position.set(0.026, -0.26, -0.06);
-      moboGroup.add(cmos);
 
       if (moboPart.rgb) {
         const moboRgb = new THREE.Mesh(
@@ -1506,35 +1663,25 @@
         );
         moboRgb.position.set(0.025, 0.26, 0);
         moboGroup.add(moboRgb);
-        rgbAccentMeshes.push(moboRgb);
       }
       rigPartsGroup.add(moboGroup);
     }
 
-    // 3. Procesador (CPU)
     if (cpuPart && moboPart) {
       const ihs = new THREE.Mesh(
         new THREE.BoxGeometry(0.03, 0.16, 0.16),
-        new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.95, roughness: 0.14 })
+        new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.92, roughness: 0.18 })
       );
       ihs.position.set(-0.24, 1.06, -0.08);
       rigPartsGroup.add(ihs);
-
-      const retentionFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(0.034, 0.19, 0.19),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.35 })
-      );
-      retentionFrame.position.set(-0.242, 1.06, -0.08);
-      rigPartsGroup.add(retentionFrame);
     }
 
-    // 4. Memoria RAM
     if (ramPart && moboPart) {
       const sticks = ramPart.gb >= 64 ? 4 : 2;
       for (let i = 0; i < sticks; i++) {
         const stick = new THREE.Mesh(
           new THREE.BoxGeometry(0.045, 0.36, 0.025),
-          new THREE.MeshStandardMaterial({ map: brushedTex, color: 0x334155, metalness: 0.82, roughness: 0.24 })
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.25 })
         );
         stick.position.set(-0.23, 1.06, 0.08 + i * 0.045);
         rigPartsGroup.add(stick);
@@ -1546,22 +1693,19 @@
           );
           bar.position.set(-0.23, 1.22, 0.08 + i * 0.045);
           rigPartsGroup.add(bar);
-          rgbAccentMeshes.push(bar);
         }
       }
     }
 
-    // 5. Almacenamiento NVMe
     if (storagePart && moboPart) {
       const nvme = new THREE.Mesh(
         new THREE.BoxGeometry(0.035, 0.06, 0.28),
-        new THREE.MeshStandardMaterial({ map: brushedTex, color: 0x64748b, metalness: 0.88, roughness: 0.22 })
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.85, roughness: 0.25 })
       );
       nvme.position.set(-0.23, 0.86, 0.06);
       rigPartsGroup.add(nvme);
     }
 
-    // 6. Tarjeta Gráfica (GPU) con disipador, backplate y ventiladores
     if (gpuPart) {
       const gpuGroup = new THREE.Group();
       const len = Math.min(1.05, 0.58 + (gpuPart.lengthMm - 240) * 0.0022);
@@ -1588,7 +1732,6 @@
       backplate.position.y = 0.1;
       gpuGroup.add(backplate);
 
-      // Bracket I/O trasero
       const bracket = new THREE.Mesh(
         new THREE.BoxGeometry(0.19, 0.24, 0.03),
         new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.25 })
@@ -1596,32 +1739,12 @@
       bracket.position.set(0, 0.04, -len * 0.5 - 0.01);
       gpuGroup.add(bracket);
 
-      // Ventilador inferior visible
       const fanDisc = new THREE.Mesh(
         new THREE.CylinderGeometry(0.065, 0.065, 0.02, 16),
         new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
       );
       fanDisc.position.set(0, -0.075, 0);
       gpuGroup.add(fanDisc);
-
-      // Conector de alimentación frontal en la GPU y cable PCIe
-      const pwrPlug = new THREE.Mesh(
-        new THREE.BoxGeometry(0.08, 0.055, 0.07),
-        new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.5, metalness: 0.2 })
-      );
-      pwrPlug.position.set(0.02, 0.03, len * 0.44);
-      gpuGroup.add(pwrPlug);
-
-      const gpuCableCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.12, 0.85, 0.08 + (len - 0.65) * 0.45 + len * 0.44),
-        new THREE.Vector3(-0.04, 0.52, 0.42),
-        new THREE.Vector3(-0.04, 0.34, -0.24)
-      ]);
-      const gpuCable = new THREE.Mesh(
-        new THREE.TubeGeometry(gpuCableCurve, 14, 0.018, 8, false),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.25 })
-      );
-      rigPartsGroup.add(gpuCable);
 
       if (gpuPart.rgb) {
         const gpuStrip = new THREE.Mesh(
@@ -1630,13 +1753,11 @@
         );
         gpuStrip.position.set(0.005, 0.02, 0);
         gpuGroup.add(gpuStrip);
-        rgbAccentMeshes.push(gpuStrip);
       }
 
       rigPartsGroup.add(gpuGroup);
     }
 
-    // 7. Fuente de Poder (PSU)
     if (psuPart) {
       const psuMesh = new THREE.Mesh(
         new THREE.BoxGeometry(0.46, 0.26, 0.38),
@@ -1646,7 +1767,6 @@
       psuMesh.castShadow = true;
       rigPartsGroup.add(psuMesh);
 
-      // Cable 24-pin trenzado hacia la placa madre
       if (moboPart) {
         const curve = new THREE.CatmullRomCurve3([
           new THREE.Vector3(-0.15, 0.34, -0.25),
@@ -1661,7 +1781,6 @@
       }
     }
 
-    // 8. Refrigeración (Aire o Líquida AIO)
     if (coolerPart) {
       if (coolerPart.isAio) {
         const pump = new THREE.Mesh(
@@ -1686,38 +1805,15 @@
         rad.position.set(-0.08, 1.56, -0.05);
         rigPartsGroup.add(rad);
 
-        // Tubos flexibles de refrigeración líquida desde la bomba al radiador
-        const tubeCurve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(-0.16, 1.12, -0.04),
-          new THREE.Vector3(-0.14, 1.35, 0.14),
-          new THREE.Vector3(-0.11, 1.56, 0.12)
-        ]);
-        const aioTube = new THREE.Mesh(
-          new THREE.TubeGeometry(tubeCurve, 14, 0.022, 10, false),
-          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.42, metalness: 0.2 })
-        );
-        rigPartsGroup.add(aioTube);
-
         addFan(-0.03, 1.56, -0.05, 'x', coolerPart.rgb);
       } else {
         const tower = new THREE.Mesh(
           new THREE.BoxGeometry(0.24, 0.34, 0.26),
-          new THREE.MeshStandardMaterial({ map: brushedTex, color: 0x64748b, metalness: 0.88, roughness: 0.22 })
+          new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.25 })
         );
         tower.position.set(-0.14, 1.08, -0.08);
         tower.castShadow = true;
         rigPartsGroup.add(tower);
-
-        // Heatpipes de cobre en la base del disipador por aire
-        for (let hIdx = -1; hIdx <= 1; hIdx += 2) {
-          const hp = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.012, 0.012, 0.22, 10),
-            new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.9, roughness: 0.22 })
-          );
-          hp.rotation.x = Math.PI / 2;
-          hp.position.set(-0.18, 0.94, -0.08 + hIdx * 0.055);
-          rigPartsGroup.add(hp);
-        }
 
         addFan(-0.02, 1.08, -0.08, 'x', coolerPart.rgb);
       }
@@ -1792,7 +1888,6 @@
       return;
     }
 
-    // Escritorio RigOS 6D activo
     const rgbHex = RGB_MODES.find(m => m.id === state.rgbMode)?.hex || '#00f0ff';
     const grad = monCtx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, '#091122');
@@ -1800,7 +1895,6 @@
     monCtx.fillStyle = grad;
     monCtx.fillRect(0, 0, w, h);
 
-    // Barra superior del SO
     monCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
     monCtx.fillRect(0, 0, w, 38);
     monCtx.fillStyle = rgbHex;
@@ -1811,7 +1905,6 @@
     monCtx.fillText(`${telemetry.simFps} FPS`, w - 18, 24);
     monCtx.textAlign = 'left';
 
-    // Tarjetas de telemetría
     const cards = [
       { label: 'PERF SCORE', val: `${telemetry.perfScore}`, col: '#38bdf8' },
       { label: 'TEMP CORE', val: `${telemetry.tempC}°C`, col: telemetry.tempC > 82 ? '#fb7185' : '#fbbf24' },
@@ -1831,7 +1924,6 @@
       monCtx.fillText(c.val, x + 12, 110);
     });
 
-    // Onda en vivo de rendimiento / estrés
     monCtx.fillStyle = 'rgba(15, 23, 42, 0.78)';
     monCtx.fillRect(20, 144, w - 40, 148);
     monCtx.strokeStyle = rgbHex;
@@ -1853,11 +1945,11 @@
   }
 
   // =========================================================================
-  // 7. INTERFAZ DE USUARIO (HUD, CATÁLOGO, VIDA DE ROL, GRÁFICOS Y ENTREGA)
+  // 7. INTERFAZ DE USUARIO (TUTORIAL, CATÁLOGO, METAS, ROL Y ENTREGA)
   // =========================================================================
   function getRankTitle(level) {
-    if (level >= 6) return `Maestro 6D · Nv. ${level}`;
-    if (level >= 4) return `Estudio Reconocido · Nv. ${level}`;
+    if (level >= 5) return `Maestro Flagship 6D · Nv. ${level}`;
+    if (level >= 3) return `Estudio Reconocido · Nv. ${level}`;
     if (level >= 2) return `Técnico del Barrio · Nv. ${level}`;
     return `Técnico Aprendiz · Nv. ${level}`;
   }
@@ -1867,8 +1959,39 @@
     while (state.xp >= state.level * 120) {
       state.xp -= state.level * 120;
       state.level += 1;
-      showToast(`¡Subiste a Nivel ${state.level}!`, 'success');
+      showToast(`¡Subiste a Nivel ${state.level}! Nuevas piezas desbloqueadas en el catálogo.`, 'success');
     }
+  }
+
+  function advanceOnboardingIf(stepIndex) {
+    if (!state.onboardingDone && state.onboardingStep === stepIndex) {
+      if (stepIndex + 1 >= ONBOARDING_STEPS.length) {
+        state.onboardingDone = true;
+        showToast('¡Tutorial completado! Ya dominas el flujo completo del taller.', 'success');
+      } else {
+        state.onboardingStep = stepIndex + 1;
+      }
+      saveState();
+      renderOnboarding();
+    }
+  }
+
+  function renderOnboarding() {
+    const banner = document.getElementById('onboarding-banner');
+    if (!banner) return;
+    if (state.onboardingDone) {
+      banner.classList.add('hidden');
+      return;
+    }
+    banner.classList.remove('hidden');
+    const step = ONBOARDING_STEPS[state.onboardingStep] || ONBOARDING_STEPS[0];
+    document.getElementById('onb-step-badge').textContent = `Paso ${state.onboardingStep + 1} de ${ONBOARDING_STEPS.length}`;
+    document.getElementById('onb-title').textContent = step.title;
+    document.getElementById('onb-desc').textContent = step.desc;
+    document.getElementById('btn-onb-next').textContent = state.onboardingStep === ONBOARDING_STEPS.length - 1 ? 'Listo' : 'Siguiente';
+    document.getElementById('onb-progress-bars').innerHTML = ONBOARDING_STEPS.map((_, idx) =>
+      `<div class="h-1 rounded-full ${idx <= state.onboardingStep ? 'bg-cyan-400' : 'bg-slate-700'}"></div>`
+    ).join('');
   }
 
   function renderTopHud() {
@@ -1889,9 +2012,11 @@
   }
 
   function renderClientAndCatalog() {
+    applyClientPresetIfNeeded();
     const client = getCurrentClient();
     const telemetry = evaluateBuild();
     const fit = computeClientFit(telemetry);
+    const installedCount = telemetry.installed.length;
 
     document.getElementById('client-archetype').textContent = client.archetype;
     document.getElementById('client-patience').textContent = `Paciencia: ${client.patience}`;
@@ -1900,27 +2025,42 @@
     document.getElementById('client-budget').textContent = `$${client.budget.toLocaleString()}`;
     document.getElementById('client-fit-score').textContent = `${fit.pct}%`;
     document.getElementById('client-fit-bar').style.width = `${fit.pct}%`;
-    document.getElementById('build-cost-summary').textContent = `Armado: $${fit.cost.toLocaleString()}`;
+    document.getElementById('build-cost-summary').textContent = `Armado: $${fit.cost.toLocaleString()} · ${installedCount}/8`;
 
-    const reqs = [
-      { ok: fit.cost <= client.budget, label: `Tope $${client.budget}` },
-      { ok: telemetry.perfScore >= client.minPerf, label: `Rend. ≥${client.minPerf}` },
-      { ok: telemetry.tempC <= client.maxTemp, label: `Temp ≤${client.maxTemp}°C` },
-      { ok: telemetry.noiseDb <= client.maxNoise, label: `Ruido ≤${client.maxNoise}dB` },
-      { ok: telemetry.ramGb >= client.minRamGb, label: `RAM ≥${client.minRamGb}GB` },
-      { ok: !client.wantsRgb || telemetry.hasRgb, label: client.wantsRgb ? 'Pide RGB' : 'RGB Opcional' }
-    ];
-    document.getElementById('client-reqs-list').innerHTML = reqs.map(r =>
+    const missingSummary = document.getElementById('client-missing-summary');
+    if (telemetry.missingSlots.length > 0) {
+      missingSummary.textContent = `Faltan ${telemetry.missingSlots.length} pieza(s) para arrancar`;
+    } else if (fit.unmet.length > 0) {
+      missingSummary.textContent = `Falta cumplir: ${fit.unmet[0]}`;
+    } else {
+      missingSummary.textContent = '¡Pedido 100% cumplido y listo!';
+    }
+
+    document.getElementById('client-reqs-list').innerHTML = fit.checks.map(r =>
       `<span class="px-2 py-0.5 rounded-full border ${r.ok ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30' : 'bg-slate-800/80 text-slate-400 border-slate-700'}">${r.ok ? '✓' : '·'} ${r.label}</span>`
     ).join('');
+
+    // Indicio dinámico de compatibilidad en el catálogo
+    const hintEl = document.getElementById('catalog-compat-hint');
+    const c = getPart(state.build.case);
+    const m = getPart(state.build.mobo);
+    const psu = getPart(state.build.psu);
+    const hintParts = [];
+    if (m) hintParts.push(`Placa: ${m.socket} / ${m.ramType}`);
+    if (c) hintParts.push(`Caja: ${c.formFactor} (GPU ≤${c.maxGpuMm}mm)`);
+    if (psu) hintParts.push(`PSU: ${telemetry.loadWatts}/${psu.capacityW}W`);
+    if (state.activeEvent) hintParts.push(`Evento: ${state.activeEvent.title}`);
+    hintEl.textContent = hintParts.length > 0
+      ? hintParts.join(' · ')
+      : 'Tip: Empieza por Gabinete y Placa Madre; verás el valor Rend./$ en cada pieza.';
 
     // Pestañas de categorías
     const tabsEl = document.getElementById('category-tabs');
     tabsEl.innerHTML = CATEGORIES.map(cat => {
       const active = state.activeCategory === cat.id;
       const installedInCat = Boolean(state.build[cat.id]);
-      return `<button data-cat="${cat.id}" class="cat-tab shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${active ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700/80'}">
-        ${cat.label}${installedInCat ? ' •' : ''}
+      return `<button role="tab" aria-selected="${active}" data-cat="${cat.id}" class="cat-tab shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${active ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700/80'}">
+        ${cat.label}${installedInCat ? ' ✓' : ''}
       </button>`;
     }).join('');
 
@@ -1932,13 +2072,17 @@
       });
     });
 
-    // Lista de piezas de la categoría
+    // Lista de piezas con rendimiento por dólar y compatibilidad explícita
     const listEl = document.getElementById('parts-list');
     const items = PARTS.filter(p => p.cat === state.activeCategory);
     listEl.innerHTML = items.map(part => {
       const isInstalled = state.build[part.cat] === part.id;
+      const isClientPreset = Boolean(client.presetBuild && client.presetBuild[part.cat] === part.id);
+      const effectivePrice = getEffectivePartPrice(part);
       const issue = getPartCompatibilityIssue(part);
-      const canAfford = state.cash >= part.price || isInstalled;
+      const canAfford = state.cash >= effectivePrice || isInstalled;
+      const perfPerDollar = (part.perf / Math.max(1, effectivePrice) * 10).toFixed(1);
+
       const cls = isInstalled
         ? 'part-installed'
         : issue
@@ -1949,25 +2093,32 @@
 
       const meta = [
         `+${part.perf} perf`,
+        `${perfPerDollar} pts/$10`,
         part.watts ? `${part.watts}W` : null,
-        part.capacityW ? `${part.capacityW}W PSU` : null,
+        part.capacityW ? `${part.capacityW}W` : null,
         part.socket ? part.socket : null,
         part.ramType ? part.ramType : null,
+        part.formFactor ? part.formFactor : null,
+        part.lengthMm ? `${part.lengthMm}mm` : null,
         part.gb ? `${part.gb}GB` : null,
+        part.tb ? `${part.tb}TB` : null,
         part.rgb ? 'ARGB' : null
       ].filter(Boolean).join(' · ');
 
-      return `<div data-part-id="${part.id}" class="part-card glass-subtle rounded-xl p-2.5 border border-slate-700/60 flex items-center justify-between gap-2 ${cls} cursor-pointer">
+      return `<button type="button" data-part-id="${part.id}" aria-pressed="${isInstalled}" class="w-full text-left part-card glass-subtle rounded-xl p-2.5 border border-slate-700/60 flex items-center justify-between gap-2 ${cls} cursor-pointer">
         <div class="min-w-0">
-          <div class="font-semibold text-xs sm:text-sm text-white truncate">${part.name}</div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-semibold text-xs sm:text-sm text-white truncate">${part.name}</span>
+            ${isClientPreset ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">Base cliente</span>' : ''}
+          </div>
           <div class="text-[11px] text-slate-400 truncate mt-0.5">${meta}</div>
-          ${issue ? `<div class="text-[10px] text-rose-300 mt-0.5">${issue}</div>` : ''}
+          ${issue ? `<div class="text-[10px] text-rose-300 mt-0.5">⚠ ${issue}</div>` : '<div class="text-[10px] text-emerald-300/85 mt-0.5">✓ Compatible con armado actual</div>'}
         </div>
         <div class="text-right shrink-0">
-          <div class="font-mono-tech font-bold text-xs sm:text-sm ${canAfford ? 'text-emerald-400' : 'text-rose-300'}">$${part.price}</div>
+          <div class="font-mono-tech font-bold text-xs sm:text-sm ${canAfford ? 'text-emerald-400' : 'text-rose-300'}">${isClientPreset ? '$0' : `$${effectivePrice}`}</div>
           <div class="text-[10px] font-semibold mt-0.5 ${isInstalled ? 'text-emerald-300' : 'text-cyan-300'}">${isInstalled ? 'Montada (Quitar)' : 'Instalar'}</div>
         </div>
-      </div>`;
+      </button>`;
     }).join('');
 
     listEl.querySelectorAll('.part-card').forEach(card => {
@@ -1985,13 +2136,21 @@
       return;
     }
 
+    const client = getCurrentClient();
     const currentlyInstalledId = state.build[part.cat];
     if (currentlyInstalledId === part.id) {
+      const wasPreset = Boolean(client.presetBuild && client.presetBuild[part.cat] === part.id);
+      const refund = wasPreset ? 0 : getEffectivePartPrice(part);
       state.build[part.cat] = null;
-      state.cash += part.price;
+      state.cash += refund;
+      if (state.activeEvent?.defectiveCat === part.cat) {
+        state.activeEvent.defectiveCat = null;
+        showToast(`Retiraste la unidad defectuosa de ${part.name} sin costo.`, 'success');
+      } else {
+        showToast(`Retiraste ${part.name}${refund > 0 ? ` (+$${refund} en caja)` : ''}.`, 'info');
+      }
       stressProgress = 0;
       SoundFX.remove();
-      showToast(`Retiraste ${part.name} (+$${part.price} en caja).`, 'info');
       rebuildPcMeshes();
       saveState();
       renderAll();
@@ -2006,8 +2165,10 @@
     }
 
     const prevPart = currentlyInstalledId ? getPart(currentlyInstalledId) : null;
-    const refund = prevPart ? prevPart.price : 0;
-    const netCost = part.price - refund;
+    const prevWasPreset = Boolean(prevPart && client.presetBuild && client.presetBuild[part.cat] === prevPart.id);
+    const refund = prevPart && !prevWasPreset ? getEffectivePartPrice(prevPart) : 0;
+    const newPrice = getEffectivePartPrice(part);
+    const netCost = newPrice - refund;
 
     if (state.cash < netCost) {
       showToast(`Fondos insuficientes en caja ($${state.cash} disponibles).`, 'error');
@@ -2017,13 +2178,19 @@
 
     state.cash -= netCost;
     state.build[part.cat] = part.id;
-    state.energy = Math.max(5, state.energy - 3);
+    const energyCost = state.upgrades.includes('up_assistant') ? 2 : 3;
+    state.energy = Math.max(5, state.energy - energyCost);
     state.hunger = Math.min(100, state.hunger + 2);
     stressProgress = 0;
+    installPulseTimer = 0.35;
 
     SoundFX.install();
     showToast(`Instalaste ${part.name}.`, 'success');
     rebuildPcMeshes();
+
+    if (evaluateBuild().missingSlots.length === 0) {
+      advanceOnboardingIf(0);
+    }
     saveState();
     renderAll();
   }
@@ -2050,14 +2217,34 @@
 
     document.getElementById('psu-wattage-label').textContent = `${telemetry.loadWatts}W / ${telemetry.psuCap}W`;
     document.getElementById('metric-perf').textContent = telemetry.perfScore;
+    document.getElementById('metric-perf-note').textContent =
+      telemetry.installed.length === 0
+        ? 'Instala piezas'
+        : telemetry.bottleneckPenalty > 0
+          ? `-${telemetry.bottleneckPenalty} cuello bot.`
+          : `${telemetry.installed.length}/8 piezas`;
+
     document.getElementById('metric-temp').textContent = isPoweredOn ? `${telemetry.tempC}°C` : '--°C';
+    document.getElementById('metric-temp-note').textContent = !isPoweredOn
+      ? 'Apagado'
+      : telemetry.tempC > 82
+        ? '¡Alta temp!'
+        : 'Estable';
+
     document.getElementById('metric-noise').textContent = isPoweredOn ? `${telemetry.noiseDb} dB` : '-- dB';
+    document.getElementById('metric-noise-note').textContent = !isPoweredOn
+      ? 'Apagado'
+      : telemetry.noiseDb <= 35
+        ? 'Silencioso'
+        : 'Audible';
 
     const monBadge = document.getElementById('monitor-mode-badge');
     const monLine = document.getElementById('monitor-summary-line');
     if (!isPoweredOn) {
       monBadge.textContent = 'STANDBY';
-      monLine.textContent = 'Sin señal de video · Pulsa Encender';
+      monLine.textContent = telemetry.missingSlots.length > 0
+        ? `Faltan ${telemetry.missingSlots.length} piezas para arrancar`
+        : 'Listo para encender · Pulsa Encender PC';
     } else if (!telemetry.canPost) {
       monBadge.textContent = 'POST ERROR';
       monLine.textContent = telemetry.issues[0] || 'Faltan componentes';
@@ -2077,7 +2264,7 @@
     telemetry.issues.forEach(msg => entries.push(`<div class="p-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200">⛔ ${msg}</div>`));
     telemetry.warnings.forEach(msg => entries.push(`<div class="p-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200">⚠️ ${msg}</div>`));
     if (entries.length === 0) {
-      entries.push(`<div class="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-200">✓ Hardware compatible y listo para pruebas.</div>`);
+      entries.push(`<div class="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-200">✓ Sin cuellos de botella ni fallos. Listo para encender y probar.</div>`);
     }
     diagEl.innerHTML = entries.join('');
   }
@@ -2091,7 +2278,7 @@
     const wrap = document.getElementById('rgb-swatches');
     wrap.innerHTML = RGB_MODES.map(m => {
       const selected = m.id === state.rgbMode;
-      return `<button data-rgb="${m.id}" title="${m.name}" class="w-7 h-7 rounded-full cursor-pointer transition transform ${selected ? 'scale-110 ring-2 ring-white' : 'opacity-75 hover:opacity-100'}" style="background:${m.hex}"></button>`;
+      return `<button data-rgb="${m.id}" aria-label="Color RGB ${m.name}" title="${m.name}" class="w-8 h-8 rounded-full cursor-pointer transition transform ${selected ? 'scale-110 ring-2 ring-white' : 'opacity-75 hover:opacity-100'}" style="background:${m.hex}"></button>`;
     }).join('');
 
     wrap.querySelectorAll('button').forEach(btn => {
@@ -2106,6 +2293,7 @@
   }
 
   function renderAll() {
+    renderOnboarding();
     renderTopHud();
     renderClientAndCatalog();
     renderRightPanel();
@@ -2113,7 +2301,7 @@
   }
 
   // =========================================================================
-  // 8. ENCENDIDO, PRUEBA DE ESTRÉS, ENTREGA Y VIDA DE ROL
+  // 8. ENCENDIDO, PRUEBA DE ESTRÉS, ENTREGA CON PENALIZACIÓN Y METAS
   // =========================================================================
   function togglePower() {
     const telemetry = evaluateBuild();
@@ -2124,16 +2312,20 @@
       rebuildPcMeshes();
       if (telemetry.canPost) {
         SoundFX.boot();
+        SoundFX.setFanHum(true, false);
         showToast('Encendiendo PC: iniciando diagnóstico UEFI POST...', 'success');
+        advanceOnboardingIf(1);
       } else {
         SoundFX.error();
-        showToast('El PC encendió pero detectó un error de POST en el monitor.', 'warn');
+        SoundFX.setFanHum(false);
+        showToast('Error de POST: revisa el diagnóstico o el monitor.', 'warn');
       }
     } else {
       isPoweredOn = false;
       stressActive = false;
       bootProgress = 0;
       SoundFX.click();
+      SoundFX.setFanHum(false);
       rebuildPcMeshes();
       showToast('Sistema apagado.', 'info');
     }
@@ -2148,7 +2340,9 @@
     }
     stressActive = !stressActive;
     SoundFX.click();
+    SoundFX.setFanHum(true, stressActive);
     showToast(stressActive ? 'Prueba de estrés iniciada.' : 'Prueba de estrés pausada.', 'info');
+    if (stressActive) advanceOnboardingIf(2);
     renderRightPanel();
   }
 
@@ -2166,12 +2360,16 @@
     state.day += 1;
     state.energy = Math.min(100, state.energy + (state.upgrades.includes('up_loung') ? 55 : 40));
     state.hunger = Math.min(100, state.hunger + 20);
+    state.activeEvent = null;
+    if (Math.random() < 0.72) {
+      triggerRandomEvent();
+    }
     if (state.cash >= state.dailyRent) {
       state.cash -= state.dailyRent;
       showToast(`Nuevo día (${state.day}). Pagaste $${state.dailyRent} de alquiler del taller.`, 'info');
     } else {
       state.reputation = Math.max(0.5, Number((state.reputation - 0.2).toFixed(1)));
-      showToast('Faltó caja para el alquiler diario: tu reputación bajó ligeramente.', 'warn');
+      showToast('Faltó caja para el alquiler diario: tu reputación bajó -0.2★.', 'warn');
     }
   }
 
@@ -2189,55 +2387,123 @@
     isPoweredOn = false;
     stressActive = false;
     bootProgress = 0;
+    SoundFX.setFanHum(false);
     rebuildPcMeshes();
 
     const benchBonus = state.upgrades.includes('up_bench') ? 10 : 0;
-    const stressBonus = stressProgress >= 80 ? 10 : 0;
-    const finalScore = Math.min(100, fit.pct + benchBonus + stressBonus);
-    const stars = Math.max(1.0, Math.min(5.0, Number((finalScore / 20).toFixed(1))));
+    const stressBonus = stressProgress >= 75 ? 10 : 0;
+    const rawScore = Math.min(100, fit.pct + benchBonus + stressBonus);
+    const failedOrder = fit.unmet.length >= 3 || rawScore < 55;
 
-    const payout = Math.round(fit.cost * (stars >= 4.0 ? client.rewardMult : 1.05));
-    const netProfit = payout - fit.cost;
-    const xpGained = Math.round(client.xpReward * (finalScore / 100)) + (state.upgrades.includes('up_bench') ? 15 : 0);
+    let stars = Math.max(1.0, Math.min(5.0, Number((rawScore / 20).toFixed(1))));
+    let payout = 0;
+    let netProfit = 0;
+    let xpGained = 0;
 
-    state.cash += payout;
-    state.deliveriesCount += 1;
-    state.reputation = Number(Math.min(5.0, (state.reputation * 0.75 + stars * 0.25)).toFixed(1));
-    state.energy = Math.max(5, state.energy - 14);
+    if (failedOrder) {
+      // Penalización por incumplir seriamente el pedido del cliente
+      stars = Math.max(1.0, Number((stars - 1.2).toFixed(1)));
+      const refundPenalty = Math.round(fit.cost * 0.75);
+      payout = refundPenalty;
+      netProfit = payout - fit.cost;
+      xpGained = 15;
+      state.cash += payout;
+      state.reputation = Number(Math.max(0.5, state.reputation - 0.35).toFixed(1));
+      SoundFX.error();
+    } else {
+      const showroomMult = state.upgrades.includes('up_showroom') ? 1.12 : 1.0;
+      const assistantBonus = state.upgrades.includes('up_assistant') ? 65 : 0;
+      payout = Math.round(fit.cost * (stars >= 4.0 ? client.rewardMult : 1.06) * showroomMult) + assistantBonus;
+      netProfit = payout - fit.cost;
+      xpGained = Math.round(client.xpReward * (rawScore / 100)) + (state.upgrades.includes('up_bench') ? 15 : 0);
+      state.cash += payout;
+      state.deliveriesCount += 1;
+      const repBoost = state.upgrades.includes('up_showroom') ? 0.32 : 0.25;
+      state.reputation = Number(Math.min(5.0, (state.reputation * (1 - repBoost) + stars * repBoost)).toFixed(1));
+      SoundFX.cash();
+    }
+
+    const energySpent = state.upgrades.includes('up_assistant') ? 9 : 14;
+    state.energy = Math.max(5, state.energy - energySpent);
     state.hunger = Math.min(100, state.hunger + 12);
     addXp(xpGained);
     advancePeriod(1);
 
-    // Reiniciar build actual para el próximo encargo
     state.build = createDefaultState().build;
     stressProgress = 0;
     rebuildPcMeshes();
 
-    const lines = [
-      `• Presupuesto (${fit.cost}$ vs $${client.budget}): ${fit.cost <= client.budget ? 'Dentro del límite' : 'Excedido'}`,
-      `• Rendimiento (${telemetry.perfScore} / mín. ${client.minPerf}): ${telemetry.perfScore >= client.minPerf ? 'Cumple' : 'Insuficiente'}`,
-      `• Térmica y Ruido (${telemetry.tempC}°C · ${telemetry.noiseDb}dB): ${telemetry.tempC <= client.maxTemp && telemetry.noiseDb <= client.maxNoise ? 'Óptimo' : 'Revisar'}`,
-      `• Estética / RGB: ${!client.wantsRgb || telemetry.hasRgb ? 'Aprobada' : 'Faltó RGB'}`,
-      `• Prueba de Estrés: ${stressBonus > 0 ? 'Completada (+10 pts)' : 'Parcial'}`
-    ];
+    const filledStars = Math.round(stars);
+    document.getElementById('delivery-grade-label').textContent = failedOrder
+      ? 'Pedido Rechazado / Penalizado'
+      : stars >= 4.5
+        ? 'Entrega Legendaria 6D'
+        : 'Entrega Aprobada';
+    document.getElementById('delivery-stars-visual').textContent = '★'.repeat(filledStars) + '☆'.repeat(5 - filledStars);
+    document.getElementById('delivery-score-pct').textContent = `${rawScore}% cumplimiento`;
+    document.getElementById('delivery-payout-label').textContent = failedOrder ? 'Reembolso Parcial (Penalización)' : 'Pago Recibido';
+
+    const lines = fit.checks.map(c =>
+      `<div class="p-2 rounded-xl ${c.ok ? 'bg-emerald-500/15 text-emerald-200' : 'bg-rose-500/15 text-rose-200'}">${c.ok ? '✓' : '✕'} ${c.label}</div>`
+    );
+    lines.push(`<div class="p-2 rounded-xl bg-slate-800/80 text-slate-200">🔥 Prueba de Estrés: ${stressBonus > 0 ? 'Completada (+10% bono)' : 'No completada (0% bono)'}</div>`);
 
     document.getElementById('delivery-title').textContent = `📦 Entrega a ${client.name}`;
-    document.getElementById('delivery-subtitle').textContent = `${client.archetype} · Ganancia neta: ${netProfit >= 0 ? `+$${netProfit}` : `-$${Math.abs(netProfit)}`}`;
-    document.getElementById('delivery-breakdown').innerHTML = lines.map(l =>
-      `<div class="p-2 rounded-xl bg-slate-800/75 text-slate-200">${l}</div>`
-    ).join('');
+    document.getElementById('delivery-subtitle').textContent = `${client.archetype} · Balance neto: ${netProfit >= 0 ? `+$${netProfit}` : `-$${Math.abs(netProfit)}`}`;
+    document.getElementById('delivery-breakdown').innerHTML = lines.join('');
     document.getElementById('delivery-payout').textContent = `$${payout.toLocaleString()}`;
-    document.getElementById('delivery-rating-xp').textContent = `★ ${stars.toFixed(1)} · +${xpGained} XP`;
+    document.getElementById('delivery-rating-xp').textContent = `★ ${state.reputation.toFixed(1)} · +${xpGained} XP`;
 
-    state.lastSummaryText = `RigCraft Studio 6D — Cliente: ${client.name} (${client.archetype}) | Puntuación: ${finalScore}% (★ ${stars.toFixed(1)}) | Pago: $${payout} | Ganancia: ${netProfit >= 0 ? `+$${netProfit}` : `-$${Math.abs(netProfit)}`}`;
+    state.lastSummaryText = `RigCraft Studio 6D — Cliente: ${client.name} (${client.archetype}) | Cumplimiento: ${rawScore}% (${'★'.repeat(filledStars)}) | Pago: $${payout} | Balance: ${netProfit >= 0 ? `+$${netProfit}` : `-$${Math.abs(netProfit)}`}`;
 
-    SoundFX.cash();
+    advanceOnboardingIf(3);
     saveState();
     renderAll();
 
     const modal = document.getElementById('delivery-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+  }
+
+  function renderGoalsModal() {
+    const lvlPct = Math.min(100, (state.level / 5) * 100);
+    const repPct = Math.min(100, (state.reputation / 4.5) * 100);
+    const cashPct = Math.min(100, (state.cash / 5000) * 100);
+    const totalPct = Math.round((lvlPct + repPct + cashPct) / 3);
+
+    document.getElementById('goal-final-pct').textContent = `${totalPct}%`;
+    document.getElementById('goal-final-bar').style.width = `${totalPct}%`;
+    document.getElementById('goal-final-status').textContent = totalPct >= 100
+      ? '¡Felicidades! Has alcanzado el estatus de Estudio Flagship 6D.'
+      : `Progreso actual: Nivel ${state.level}/5 · Reputación ★${state.reputation.toFixed(1)}/4.5 · Caja $${state.cash}/$5,000`;
+
+    const tiers = [
+      { lvl: 1, title: 'Nivel 1 · Taller Inicial', desc: 'Piezas base mATX/ATX, RTX 3060/4070S y PSU hasta 850W.' },
+      { lvl: 2, title: 'Nivel 2 · Gama Media-Alta', desc: 'Desbloquea Z790/X670E DDR5, i7-14700K, Ryzen 7 7800X3D y AIO 240mm.' },
+      { lvl: 3, title: 'Nivel 3 · Estudio Entusiasta', desc: 'Desbloquea RTX 4080 Super, Ryzen 9 7950X, SSD Gen5 4TB y PSU 1200W.' },
+      { lvl: 4, title: 'Nivel 4 · Flagship Extremo', desc: 'Desbloquea GeForce RTX 4090 Matrix 24G para pedidos de élite.' }
+    ];
+    document.getElementById('unlock-tiers-list').innerHTML = tiers.map(t => {
+      const unlocked = state.level >= t.lvl;
+      return `<div class="glass-subtle rounded-2xl p-3 border ${unlocked ? 'border-emerald-400/35 bg-emerald-950/20' : 'border-slate-700/60 opacity-75'}">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-xs text-white">${t.title}</span>
+          <span class="text-[10px] font-mono-tech ${unlocked ? 'text-emerald-300' : 'text-slate-400'}">${unlocked ? 'DESBLOQUEADO' : 'BLOQUEADO'}</span>
+        </div>
+        <p class="text-[11px] text-slate-300 mt-1">${t.desc}</p>
+      </div>`;
+    }).join('');
+
+    document.getElementById('achievements-list').innerHTML = ACHIEVEMENTS.map(a => {
+      const done = a.check(state);
+      return `<div class="glass-subtle rounded-2xl p-3 border ${done ? 'border-amber-400/40 bg-amber-950/20' : 'border-slate-700/60 opacity-70'}">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-xs text-white">${done ? '🏅' : '🔒'} ${a.title}</span>
+          <span class="text-[10px] font-mono-tech ${done ? 'text-amber-300' : 'text-slate-400'}">${done ? 'COMPLETADO' : 'PENDIENTE'}</span>
+        </div>
+        <p class="text-[11px] text-slate-300 mt-1">${a.desc}</p>
+      </div>`;
+    }).join('');
   }
 
   function renderLifeModal() {
@@ -2293,7 +2559,6 @@
       });
     });
 
-    // Aplicar sombras y efectos 6D
     renderer.shadowMap.enabled = state.graphics.shadows !== 'off';
     keyLight.castShadow = state.graphics.shadows !== 'off';
     const shadowSize = state.graphics.shadows === 'high' ? 2048 : 1024;
@@ -2316,7 +2581,7 @@
   }
 
   // =========================================================================
-  // 9. CÁMARA, RESPONSIVIDAD Y BUCLE DE ANIMACIÓN
+  // 9. CÁMARA, ACCESIBILIDAD POR TECLADO, RESPONSIVIDAD Y BUCLE 3D
   // =========================================================================
   const CAM_PRESETS = {
     hero: { pos: [4.8, 3.2, 6.1], target: [0.35, 1.32, 0] },
@@ -2358,11 +2623,13 @@
     renderer.setSize(w, h);
 
     if (w >= 1024) {
-      document.getElementById('catalog-drawer')?.classList.remove('mobile-open');
+      const drawer = document.getElementById('catalog-drawer');
+      const mobileBtn = document.getElementById('btn-mobile-catalog');
+      drawer?.classList.remove('mobile-open');
+      mobileBtn?.setAttribute('aria-expanded', 'false');
     }
   }
 
-  // Clic en botón 3D del gabinete
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let pointerDownPos = { x: 0, y: 0 };
@@ -2386,7 +2653,6 @@
     }
   });
 
-  // Paralaje 6D suave con puntero o inclinación
   window.addEventListener('pointermove', e => {
     if (state.graphics.effects === 'low') return;
     const nx = (e.clientX / Math.max(1, window.innerWidth)) - 0.5;
@@ -2398,15 +2664,77 @@
     }
   });
 
+  // Atajos de teclado y cierre de modales con Escape
+  window.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
+    if (e.key === 'Escape') {
+      ['life-modal', 'graphics-modal', 'delivery-modal', 'goals-modal'].forEach(id => {
+        const m = document.getElementById(id);
+        if (m && !m.classList.contains('hidden')) {
+          m.classList.add('hidden');
+          m.classList.remove('flex');
+        }
+      });
+    } else if (e.key === 'p' || e.key === 'P') {
+      togglePower();
+    } else if (e.key === 't' || e.key === 'T') {
+      toggleStressTest();
+    } else if (e.key === 'ArrowRight') {
+      const idx = CATEGORIES.findIndex(c => c.id === state.activeCategory);
+      state.activeCategory = CATEGORIES[(idx + 1) % CATEGORIES.length].id;
+      renderClientAndCatalog();
+    } else if (e.key === 'ArrowLeft') {
+      const idx = CATEGORIES.findIndex(c => c.id === state.activeCategory);
+      state.activeCategory = CATEGORIES[(idx - 1 + CATEGORIES.length) % CATEGORIES.length].id;
+      renderClientAndCatalog();
+    }
+  });
+
   // Eventos UI
+  document.getElementById('btn-onb-next').addEventListener('click', () => {
+    SoundFX.click();
+    if (state.onboardingStep + 1 >= ONBOARDING_STEPS.length) {
+      state.onboardingDone = true;
+    } else {
+      state.onboardingStep += 1;
+    }
+    saveState();
+    renderOnboarding();
+  });
+
+  document.getElementById('btn-onb-skip').addEventListener('click', () => {
+    SoundFX.click();
+    state.onboardingDone = true;
+    saveState();
+    renderOnboarding();
+  });
+
+  document.getElementById('btn-tutorial-reopen').addEventListener('click', () => {
+    SoundFX.click();
+    state.onboardingStep = 0;
+    state.onboardingDone = false;
+    saveState();
+    renderOnboarding();
+  });
+
   document.getElementById('btn-power-toggle').addEventListener('click', togglePower);
   document.getElementById('btn-stress-test').addEventListener('click', toggleStressTest);
   document.getElementById('btn-deliver-pc').addEventListener('click', openDeliveryModal);
   document.getElementById('btn-next-client').addEventListener('click', () => {
+    if (isPoweredOn) {
+      showToast('Apaga el PC antes de cambiar de cliente.', 'warn');
+      return;
+    }
     SoundFX.click();
+    const refund = getBuildCost();
+    state.cash += refund;
+    state.build = createDefaultState().build;
+    stressProgress = 0;
     state.clientIndex = (state.clientIndex + 1) % CLIENTS.length;
+    applyClientPresetIfNeeded();
+    rebuildPcMeshes();
     saveState();
-    renderClientAndCatalog();
+    renderAll();
     showToast(`Nuevo cliente: ${getCurrentClient().name}`, 'info');
   });
 
@@ -2418,6 +2746,7 @@
     const refund = getBuildCost();
     state.cash += refund;
     state.build = createDefaultState().build;
+    applyClientPresetIfNeeded();
     stressProgress = 0;
     SoundFX.remove();
     rebuildPcMeshes();
@@ -2435,7 +2764,17 @@
 
   document.getElementById('btn-mobile-catalog').addEventListener('click', () => {
     SoundFX.click();
-    document.getElementById('catalog-drawer').classList.toggle('mobile-open');
+    const drawer = document.getElementById('catalog-drawer');
+    const isOpen = drawer.classList.toggle('mobile-open');
+    document.getElementById('btn-mobile-catalog').setAttribute('aria-expanded', String(isOpen));
+  });
+
+  document.getElementById('btn-goals-modal').addEventListener('click', () => {
+    SoundFX.click();
+    renderGoalsModal();
+    const m = document.getElementById('goals-modal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
   });
 
   document.getElementById('btn-life-modal').addEventListener('click', () => {
@@ -2517,6 +2856,57 @@
     showToast('Transferiste $150 del taller a tu bolsillo personal.', 'success');
   });
 
+  document.getElementById('btn-export-save').addEventListener('click', () => {
+    const box = document.getElementById('import-export-box');
+    const area = document.getElementById('save-json-area');
+    box.classList.remove('hidden');
+    area.value = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    area.select();
+    try {
+      document.execCommand('copy');
+      showToast('Código de partida exportado y copiado.', 'success');
+    } catch (_) {
+      showToast('Código listo para copiar en el cuadro inferior.', 'info');
+    }
+  });
+
+  document.getElementById('btn-import-save').addEventListener('click', () => {
+    const box = document.getElementById('import-export-box');
+    const area = document.getElementById('save-json-area');
+    box.classList.remove('hidden');
+    area.value = '';
+    area.focus();
+  });
+
+  document.getElementById('btn-apply-import').addEventListener('click', () => {
+    const raw = document.getElementById('save-json-area').value.trim();
+    if (!raw) return;
+    try {
+      const jsonStr = raw.startsWith('{') ? raw : decodeURIComponent(escape(atob(raw)));
+      const parsed = JSON.parse(jsonStr);
+      const def = createDefaultState();
+      state = {
+        ...def,
+        ...parsed,
+        build: { ...def.build, ...(parsed.build || {}) },
+        graphics: { ...def.graphics, ...(parsed.graphics || {}) },
+        upgrades: Array.isArray(parsed.upgrades) ? parsed.upgrades : []
+      };
+      isPoweredOn = false;
+      stressActive = false;
+      bootProgress = 0;
+      stressProgress = 0;
+      SoundFX.setFanHum(false);
+      rebuildPcMeshes();
+      saveState();
+      renderAll();
+      renderLifeModal();
+      showToast('Partida importada correctamente.', 'success');
+    } catch (e) {
+      showToast('El código de partida no es válido.', 'error');
+    }
+  });
+
   document.getElementById('btn-reset-save').addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEY);
     state = createDefaultState();
@@ -2524,6 +2914,7 @@
     stressActive = false;
     bootProgress = 0;
     stressProgress = 0;
+    SoundFX.setFanHum(false);
     rebuildPcMeshes();
     renderAll();
     renderLifeModal();
@@ -2547,14 +2938,15 @@
 
   document.getElementById('btn-accept-next-order').addEventListener('click', () => {
     state.clientIndex = (state.clientIndex + 1) % CLIENTS.length;
+    applyClientPresetIfNeeded();
+    rebuildPcMeshes();
     saveState();
-    renderClientAndCatalog();
+    renderAll();
     const m = document.getElementById('delivery-modal');
     m.classList.add('hidden');
     m.classList.remove('flex');
   });
 
-  // Opciones gráficas
   document.querySelectorAll('#opt-shadows .opt-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       state.graphics.shadows = btn.dataset.val;
@@ -2586,7 +2978,6 @@
 
   window.addEventListener('resize', handleResize);
 
-  // Bucle principal con límite opcional de FPS y contador real
   let lastFrameTime = performance.now();
   let fpsFrames = 0;
   let fpsTimer = 0;
@@ -2611,6 +3002,14 @@
       document.getElementById('hud-fps-badge').textContent = `${fpsVal} FPS`;
       fpsFrames = 0;
       fpsTimer = 0;
+    }
+
+    if (installPulseTimer > 0) {
+      installPulseTimer = Math.max(0, installPulseTimer - dt);
+      const s = 1 + Math.sin((installPulseTimer / 0.35) * Math.PI) * 0.025;
+      rigPartsGroup.scale.set(s, s, s);
+    } else {
+      rigPartsGroup.scale.set(1, 1, 1);
     }
 
     const telemetry = evaluateBuild();
@@ -2655,8 +3054,8 @@
     }
   }
 
-  // Arranque inicial
   loadState();
+  applyClientPresetIfNeeded();
   rebuildPcMeshes();
   renderAll();
   syncGraphicsButtons();
